@@ -2,29 +2,31 @@ name: kege-station
 
 services:
   postgres:
-    container_name: kege-station-postgres
+    container_name: postgres
+    hostname: postgres
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DbConfiguration__User}
-      POSTGRES_PASSWORD: ${DbConfiguration__Password}
-      POSTGRES_DB: ${DbConfiguration__Database}
-      PGUSER: ${DbConfiguration__User}
-      PGDATABASE: ${DbConfiguration__Database}
+      POSTGRES_USER: ${DbConfiguration__User:-postgres}
+      POSTGRES_PASSWORD: ${DbConfiguration__Password:-postgres}
+      POSTGRES_DB: ${DbConfiguration__Database:-postgres}
+      PGUSER: ${DbConfiguration__User:-postgres}
+      PGDATABASE: ${DbConfiguration__Database:-postgres}
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${DbConfiguration__User} -d ${DbConfiguration__Database}" ]
       interval: 5s
       timeout: 10s
       retries: 10
     ports:
-      - "6432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - kege-station-postgres-data:/var/lib/postgresql
     networks:
       - kege-station-network
   
-  kege-station.presentation:
-    container_name: kege-station-app
+  backend:
+    container_name: backend
+    hostname: backend
     restart: unless-stopped
     env_file:
       - ./backend/example.env
@@ -32,7 +34,7 @@ services:
       context: ./backend
       dockerfile: KEGEstation.Presentation/Dockerfile
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     networks:
       - kege-station-network
     depends_on:
@@ -42,24 +44,26 @@ services:
         condition: service_healthy
   
   frontend:
-    container_name: kege-station-front
+    container_name: frontend
+    hostname: frontend
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1/
+      NEXT_PUBLIC_API_URL: ${NextConfiguration__ApiUrl:-http://localhost:8080/api/v1/}
     build:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     networks:
       - kege-station-network
     depends_on:
-      kege-station.presentation:
+      backend:
         condition: service_started
   
   caddy:
-    image: caddy:2.11-alpine
-    container_name: kege-station-caddy
+    image: caddy:2.11.9-alpine
+    container_name: caddy
+    hostname: caddy
     restart: unless-stopped
     cap_add:
       - NET_ADMIN
@@ -77,11 +81,12 @@ services:
   s3:
     security_opt:
       - "no-new-privileges:true"
-    image: rustfs/rustfs:latest
-    container_name: rustfs-server
+    image: rustfs/rustfs:1.0.7
+    container_name: s3
+    hostname: s3
     ports:
-      - "9000:9000" # S3 API port
-      - "9001:9001" # Console port
+      - "127.0.0.1:9000:9000" # S3 API port
+      - "127.0.0.1:9001:9001" # Console port
     environment:
       - RUSTFS_VOLUMES=/data/rustfs{0..3} # Define 4 storage volumes
       - RUSTFS_ADDRESS=0.0.0.0:9000
@@ -89,9 +94,9 @@ services:
       - RUSTFS_CONSOLE_ENABLE=true
       - RUSTFS_CORS_ALLOWED_ORIGINS=*
       - RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS=*
-      - RUSTFS_ACCESS_KEY=admin
-      - RUSTFS_SECRET_KEY=adminpass
-      - RUSTFS_OBS_LOGGER_LEVEL=info
+      - RUSTFS_ACCESS_KEY=${S3Configuration__User:-admin}
+      - RUSTFS_SECRET_KEY=${S3Configuration__Password:-adminpass}
+      - RUSTFS_OBS_LOGGER_LEVEL=error
     volumes:
       - rustfs-data:/data
       - rustfs-logs:/app/logs
@@ -116,7 +121,7 @@ volumes:
   kege-station-postgres-data:
   caddy_data:
   caddy_config:
-    
+
 networks:
   kege-station-network:
     driver: bridge

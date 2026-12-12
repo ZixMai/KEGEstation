@@ -1,23 +1,37 @@
-﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-USER $APP_UID
-WORKDIR /app
+﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS base
+
 EXPOSE 8080
 EXPOSE 8081
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-ARG BUILD_CONFIGURATION=Release
-WORKDIR /src
-COPY ["KEGEstation.Presentation/KEGEstation.Presentation.csproj", "KEGEstation.Presentation/"]
-RUN dotnet restore "KEGEstation.Presentation/KEGEstation.Presentation.csproj"
-COPY . .
-WORKDIR "/src/KEGEstation.Presentation"
-RUN dotnet build "./KEGEstation.Presentation.csproj" -c $BUILD_CONFIGURATION -o /app/build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 
-FROM build AS publish
+# Установка инструментов .NET CLI
+ENV PATH="$PATH:/root/.dotnet/tools" \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1
+
+WORKDIR /app
+
+COPY *.slnx .
+COPY --parents ./src/**/*.csproj ./
+
+ARG TARGET=linux-musl-x64
+
+RUN dotnet restore "KEGEstation.Presentation/KEGEstation.Presentation.csproj" -r $TARGET
+
+COPY . .
+
+WORKDIR /app/KEGEstation.Presentation
+
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./KEGEstation.Presentation.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+
+RUN dotnet build "./KEGEstation.Presentation.csproj" -c $BUILD_CONFIGURATION -r $TARGET --no-restore
+RUN dotnet publish "./KEGEstation.Presentation.csproj" -c $BUILD_CONFIGURATION -r $TARGET -o /app/publish /p:UseAppHost=false --no-build
+
 
 FROM base AS final
+
 WORKDIR /app
-COPY --from=publish /app/publish .
+
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "KEGEstation.Presentation.dll"]

@@ -1,12 +1,19 @@
-kege-station.ru {
-    reverse_proxy kege-station-front:3000 {
+kege.zixselectelbase.top {
+    reverse_proxy frontend:3000 {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
     }
 }
 
-api.kege-station.ru {
-    reverse_proxy kege-station-app:8080 {
+api.kege.zixselectelbase.top {
+    reverse_proxy backend:8080 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+    }
+}
+
+s3.kege.zixselectelbase.top {
+    reverse_proxy s3:9001 {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
     }
