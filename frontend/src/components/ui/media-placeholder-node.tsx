@@ -213,7 +213,7 @@ export function ImageProgress({
     <div className={cn('relative', className)} contentEditable={false}>
       <img
         ref={imageRef}
-        className="h-auto w-full rounded-sm object-cover"
+        className="mx-auto h-auto max-w-full rounded-sm"
         alt={file.name}
         src={objectUrl}
       />

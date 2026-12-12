@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { PathApi } from "platejs";
 import { Plate, usePlateEditor } from "platejs/react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
@@ -94,6 +95,19 @@ export function TaskEditor({ task }: TaskEditorProps) {
     editorJson: task?.editorJson,
   }));
   const [preview, setPreview] = useState<string | null>(null);
+
+  function keepCaretVisible(event: React.SyntheticEvent<HTMLDivElement>) {
+    // Both the upload preview and the final image can push the typing line
+    // out of view after Slate has scrolled to the new selection.
+    const { target } = event;
+    if (!(target instanceof HTMLImageElement) || !editor.api.isFocused()) return;
+    const image = editor.api.toSlateNode(target);
+    const path = image && editor.api.findPath(image);
+    const focus = editor.selection?.focus;
+    if (path && focus && PathApi.isAncestor(PathApi.next(path), focus.path)) {
+      editor.api.scrollIntoView(focus, { block: "nearest", scrollMode: "if-needed" });
+    }
+  }
 
   async function getContent() {
     const editorJson = JSON.stringify(editor.children);
@@ -219,9 +233,9 @@ export function TaskEditor({ task }: TaskEditorProps) {
   };
 
   return (
-    <div className="container mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-3 py-6 sm:px-4 sm:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold sm:text-3xl">
           {isEditMode ? "Редактирование задания" : "Создание задания"}
         </h1>
         {isEditMode && (
@@ -347,7 +361,7 @@ export function TaskEditor({ task }: TaskEditorProps) {
 
       {/* Editor */}
       <Card>
-        <CardHeader className="items-center">
+        <CardHeader className="flex flex-wrap items-center justify-between px-3 sm:px-6">
           <CardTitle>Текст задания</CardTitle>
           <CardAction>
             <Button type="button" variant="outline" size="sm" onClick={togglePreview}>
@@ -359,18 +373,21 @@ export function TaskEditor({ task }: TaskEditorProps) {
             </Button>
           </CardAction>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-2 sm:px-6">
           <div
             hidden={preview !== null}
-            className="overflow-hidden rounded-lg border focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20"
+            className="rounded-lg border focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20"
           >
             <Plate editor={editor} onValueChange={() => setSubmitSuccess(false)}>
               <TaskEditorToolbar />
-              <EditorContainer>
+              <EditorContainer
+                className="h-[clamp(28rem,68dvh,60rem)] scroll-pb-16 overflow-auto rounded-b-lg"
+                onLoadCapture={keepCaretVisible}
+              >
                 <Editor
                   aria-label="Текст задания"
                   variant="none"
-                  className="min-h-[280px] overflow-x-auto px-4 py-4 text-base leading-7 sm:px-6"
+                  className="min-h-full overflow-visible px-3 pt-5 pb-[clamp(8rem,22dvh,16rem)] text-base leading-7 sm:px-6"
                   placeholder="Введите текст задания..."
                 />
               </EditorContainer>
@@ -379,7 +396,7 @@ export function TaskEditor({ task }: TaskEditorProps) {
           {preview !== null && (
             <LatexWrapper
               content={preview}
-              className="min-h-[280px] overflow-x-auto rounded-lg border px-4 py-4 break-words sm:px-6"
+              className="h-[clamp(28rem,68dvh,60rem)] overflow-auto rounded-lg border px-3 py-5 break-words sm:px-6"
             />
           )}
         </CardContent>

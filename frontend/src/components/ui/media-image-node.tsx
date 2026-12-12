@@ -26,6 +26,8 @@ export const ImageElement = withHOC(
   function ImageElement(props: PlateElementProps<TImageElement>) {
     const { align = 'center', focused, readOnly, selected } = useMediaState();
     const width = useResizableValue('width');
+    const naturalSize =
+      props.element.width == null && width === '100%';
 
     const { isDragging, handleRef } = useDraggable({
       element: props.element,
@@ -37,6 +39,7 @@ export const ImageElement = withHOC(
           <figure className="group relative m-0" contentEditable={false}>
             <Resizable
               align={align}
+              className={naturalSize ? 'w-fit!' : undefined}
               options={{
                 align,
                 readOnly,
@@ -50,8 +53,8 @@ export const ImageElement = withHOC(
                 ref={handleRef}
                 src={taskImageSrc(props.element.url)}
                 className={cn(
-                  'block w-full max-w-full cursor-pointer object-cover px-0',
-                  'rounded-sm',
+                  'mx-auto block h-auto max-w-full cursor-pointer rounded-sm',
+                  naturalSize ? 'w-auto' : 'w-full',
                   focused && selected && 'ring-2 ring-ring ring-offset-2',
                   isDragging && 'opacity-50'
                 )}
