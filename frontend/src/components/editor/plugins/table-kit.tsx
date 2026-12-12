@@ -17,6 +17,11 @@ import {
 export const TableKit = [
   TablePlugin.withComponent(TableElement),
   TableRowPlugin.withComponent(TableRowElement),
-  TableCellPlugin.withComponent(TableCellElement),
-  TableCellHeaderPlugin.withComponent(TableCellHeaderElement),
+  // The components already map imported colspan/rowspan to React DOM props.
+  TableCellPlugin.configure({
+    node: { component: TableCellElement, dangerouslyAllowAttributes: [] },
+  }),
+  TableCellHeaderPlugin.configure({
+    node: { component: TableCellHeaderElement, dangerouslyAllowAttributes: [] },
+  }),
 ];

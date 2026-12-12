@@ -15,6 +15,11 @@ import {
 export const BaseTableKit = [
   BaseTablePlugin.withComponent(TableElementStatic),
   BaseTableRowPlugin.withComponent(TableRowElementStatic),
-  BaseTableCellPlugin.withComponent(TableCellElementStatic),
-  BaseTableCellHeaderPlugin.withComponent(TableCellHeaderElementStatic),
+  // The components already map imported colspan/rowspan to React DOM props.
+  BaseTableCellPlugin.configure({
+    node: { component: TableCellElementStatic, dangerouslyAllowAttributes: [] },
+  }),
+  BaseTableCellHeaderPlugin.configure({
+    node: { component: TableCellHeaderElementStatic, dangerouslyAllowAttributes: [] },
+  }),
 ];
