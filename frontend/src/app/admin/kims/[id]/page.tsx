@@ -2,7 +2,7 @@
 
 import { use } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, ChartColumnIcon } from "lucide-react";
 
 import { useGetAllKims } from "@/api/kim";
 import { Button } from "@/components/ui/button";
@@ -71,9 +71,15 @@ export default function ViewKimPage({
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href={`/register?kim=${kim.id}`}>Начать экзамен</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={`/admin/kims/${kim.id}/results`}>
+                <ChartColumnIcon />
+                Результаты
+              </Link>
             </Button>
           </div>
         </CardContent>
