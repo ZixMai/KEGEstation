@@ -17,6 +17,7 @@ async function listen(server) {
 
 test("admin login, protected requests, refresh and logout", async (t) => {
 	const key = randomBytes(32);
+	const resultsPath = "/admin/kims/42/results";
 	const results = [
 		{ userId: 1, result: 0, metadata: null },
 		{
@@ -178,6 +179,14 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	const redirect = new URL(anonymous.headers.get("location"), origin);
 	assert.equal(redirect.pathname, "/login");
 	assert.equal(redirect.searchParams.get("callbackUrl"), "/admin/tasks");
+	const resultsRedirect = await request(resultsPath);
+	assert.equal(resultsRedirect.status, 307);
+	assert.equal(
+		new URL(resultsRedirect.headers.get("location"), origin).searchParams.get(
+			"callbackUrl",
+		),
+		resultsPath,
+	);
 	assert.equal(await (await request(sessionPath)).json(), null);
 	assert.equal((await request("/api/admin/tasks/getAllTasks")).status, 404);
 	assert.equal(
@@ -258,7 +267,11 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	});
 	t.after(() => alias.deregister());
 	const { apiClient, adminClient } = await import("../src/lib/axios.ts");
+	const { adminPath } = await import("../src/lib/admin-auth.ts");
 	const { getKimResults } = await import("../src/api/kim/index.ts");
+	assert.equal(adminPath(resultsPath), resultsPath);
+	assert.equal(adminPath("/admin/kims/new/results"), "/admin/tasks");
+	assert.equal(adminPath("/admin/tasks/42/results"), "/admin/tasks");
 	const tasks = () => adminClient.get("tasks/getAllTasks");
 	assert.equal(adminClient.defaults.baseURL, apiUrl);
 	assert.equal((await apiClient.get("kim/getAll")).data.authenticated, false);
@@ -296,6 +309,7 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	assert.ok(!JSON.stringify(data).includes(oldRefresh));
 	assert.ok(!JSON.stringify(data).includes(refreshToken));
 	assert.equal(refreshes, 1);
+	assert.equal((await request(resultsPath)).status, 200);
 	assert.deepEqual(await getKimResults(42), results);
 	forbidden = true;
 	await assert.rejects(

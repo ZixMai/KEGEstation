@@ -12,9 +12,10 @@ const authClient = createAuthClient({
 });
 
 export function adminPath(path: string | null) {
-	return path && /^\/admin\/(tasks|kims)(\/(new|[0-9]+))?$/.test(path)
-		? path
-		: "/admin/tasks";
+	if (path && /^\/admin\/kims\/[1-9]\d*\/results$/.test(path)) return path;
+	if (path && /^\/admin\/(tasks|kims)(\/(new|[0-9]+))?$/.test(path))
+		return path;
+	return "/admin/tasks";
 }
 
 export async function signIn(email: string, password: string) {
