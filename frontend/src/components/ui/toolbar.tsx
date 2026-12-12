@@ -310,7 +310,11 @@ function withTooltip<T extends React.ElementType>(Component: T) {
       setMounted(true);
     }, []);
 
-    const component = <Component {...(props as React.ComponentProps<T>)} />;
+    const componentProps = {
+      'aria-label': typeof tooltip === 'string' ? tooltip : undefined,
+      ...props,
+    };
+    const component = <Component {...(componentProps as React.ComponentProps<T>)} />;
 
     if (tooltip && mounted) {
       return (
