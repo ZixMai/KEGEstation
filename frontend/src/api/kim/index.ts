@@ -38,7 +38,7 @@ export type GetAllKimsUnit = {
   creatorId: number;
   creator: string;
   name: string;
-  description: string;
+  description: string | null;
   createdAt: string;
 };
 
@@ -161,6 +161,62 @@ export type GetAllTasksItem = {
   editorJson: string;
   fileS3Keys: s3[];
 };
+
+export async function getKimTasks(kimId: number, signal?: AbortSignal) {
+  const { data } = await adminClient.get<{ tasks: GetAllTasksItem[] }>(
+    "kim/getTasks",
+    { params: { kimId }, signal },
+  );
+  return data.tasks;
+}
+
+export function useGetKimTasks(kimId: number) {
+  return useQuery({
+    queryKey: ["kim/getTasks", kimId],
+    queryFn: ({ signal }) => getKimTasks(kimId, signal),
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+type UpdateKimRequest = {
+  kimId: number;
+  name: string;
+  description: string | null;
+  taskIds: number[];
+};
+
+export async function updateKim({
+  kimId,
+  name,
+  description,
+  taskIds,
+}: UpdateKimRequest) {
+  await adminClient.put(`kim/update/${kimId}`, { name, description, taskIds });
+}
+
+export function useUpdateKim() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateKim,
+    onSuccess: (_, { kimId, name, description }) => {
+      queryClient.setQueryData<GetAllKimsResponse>(["kim/getAll"], (data) =>
+        data && {
+          kims: data.kims.map((kim) =>
+            kim.id === kimId ? { ...kim, name, description } : kim,
+          ),
+        },
+      );
+      void queryClient.invalidateQueries({ queryKey: ["kim/getAll"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["kim/getTasks", kimId],
+        refetchType: "none",
+      });
+    },
+  });
+}
 
 export function useCreateTask() {
   const queryClient = useQueryClient();

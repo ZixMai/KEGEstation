@@ -18,6 +18,8 @@ async function listen(server) {
 test("admin login, protected requests, refresh and logout", async (t) => {
 	const key = randomBytes(32);
 	const resultsPath = "/admin/kims/42/results";
+	const kimTasks = [{ id: 8, number: 26, text: "Задание", key: "1 2" }];
+	let savedKim;
 	const results = [
 		{ userId: 1, result: 0, metadata: null },
 		{
@@ -92,6 +94,13 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 			return res.writeHead(401).end();
 		}
 		if (forbidden) return res.writeHead(403).end();
+		if (req.method === "GET" && req.url === "/api/v1/kim/getTasks?kimId=42") {
+			return res.end(JSON.stringify({ tasks: kimTasks }));
+		}
+		if (req.method === "PUT" && req.url === "/api/v1/kim/update/42") {
+			savedKim = JSON.parse(body);
+			return res.writeHead(204).end();
+		}
 		if (req.method === "GET" && req.url === "/api/v1/kim/getResults?kimId=42") {
 			return res.end(JSON.stringify({ results }));
 		}
@@ -268,7 +277,9 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	t.after(() => alias.deregister());
 	const { apiClient, adminClient } = await import("../src/lib/axios.ts");
 	const { adminPath } = await import("../src/lib/admin-auth.ts");
-	const { getKimResults } = await import("../src/api/kim/index.ts");
+	const { getKimResults, getKimTasks, updateKim } = await import(
+		"../src/api/kim/index.ts"
+	);
 	assert.equal(adminPath(resultsPath), resultsPath);
 	assert.equal(adminPath("/admin/kims/new/results"), "/admin/tasks");
 	assert.equal(adminPath("/admin/tasks/42/results"), "/admin/tasks");
@@ -311,7 +322,20 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	assert.equal(refreshes, 1);
 	assert.equal((await request(resultsPath)).status, 200);
 	assert.deepEqual(await getKimResults(42), results);
+	assert.deepEqual(await getKimTasks(42), kimTasks);
+	const changes = { name: "Пробный КЕГЭ", description: null, taskIds: [8, 12] };
+	await updateKim({ kimId: 42, ...changes });
+	assert.deepEqual(savedKim, changes);
 	forbidden = true;
+	await assert.rejects(
+		getKimTasks(42),
+		(error) => error.response.status === 403,
+	);
+	await assert.rejects(
+		updateKim({ kimId: 42, ...changes, taskIds: [12] }),
+		(error) => error.response.status === 403,
+	);
+	assert.deepEqual(savedKim, changes);
 	await assert.rejects(
 		getKimResults(42),
 		(error) => error.response.status === 403,
