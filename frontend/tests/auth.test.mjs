@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
-import { SignJWT } from "jose";
+import { decodeJwt, SignJWT } from "jose";
 
 async function listen(server) {
 	server.listen(0, "127.0.0.1");
@@ -23,6 +23,9 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	let refreshToken;
 	let refreshes = 0;
 	let refreshUnavailable = false;
+	let denyAccess = false;
+	let forbidden = false;
+	let rejectedRequests = 0;
 	let lastUpload;
 	let taskRequests = 0;
 	const issue = (TokenType, seconds) =>
@@ -68,11 +71,14 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 		}
 		if (
 			req.headers.cookie ||
+			denyAccess ||
 			!accessToken ||
 			req.headers.authorization !== `Bearer ${accessToken}`
 		) {
+			rejectedRequests++;
 			return res.writeHead(401).end();
 		}
+		if (forbidden) return res.writeHead(403).end();
 		if (req.url === "/api/v1/tasks/getAllTasks") {
 			taskRequests++;
 			return res.end("[]");
@@ -169,7 +175,7 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	assert.equal(jar.size, 0);
 
 	role = "ADMIN";
-	lifetime = 15;
+	lifetime = 4;
 	const start = await login();
 	assert.equal(start.status, 200);
 	assert.deepEqual(await start.json(), { success: true });
@@ -251,6 +257,9 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	refreshUnavailable = false;
 	const oldAccess = accessToken;
 	const oldRefresh = refreshToken;
+	// Simulate resuming a tab after the access token has expired.
+	const expiredAt = decodeJwt(oldAccess).exp * 1000;
+	if (Date.now() < expiredAt) await wait(expiredAt - Date.now() + 10);
 	const readsBefore = sessionReads;
 	await Promise.all([tasks(), tasks()]);
 	assert.equal(sessionReads - readsBefore, 1);
@@ -259,9 +268,14 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	const sessionResponse = await request(sessionPath);
 	assert.match(sessionResponse.headers.get("cache-control"), /no-store/);
 	const data = await sessionResponse.json();
+	assert.ok(Number.isSafeInteger(data.session.tokenUpdatedAt));
 	assert.deepEqual(data, {
 		user: { id: "7", role: "ADMIN" },
-		session: { expiresAt: data.session.expiresAt, accessToken },
+		session: {
+			expiresAt: data.session.expiresAt,
+			accessToken,
+			tokenUpdatedAt: data.session.tokenUpdatedAt,
+		},
 	});
 	assert.ok(!JSON.stringify(data).includes(oldRefresh));
 	assert.ok(!JSON.stringify(data).includes(refreshToken));
@@ -290,11 +304,65 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	role = "ADMIN";
 	lifetime = 1800;
 	assert.equal((await login()).status, 200);
+	// A 401 can reach the browser while Better Auth still has a valid-looking JWT.
+	const { session: previous } = await (await request(sessionPath)).json();
 	accessToken = undefined;
+	const before401 = refreshes;
+	const requestsBefore401 = taskRequests;
+	await Promise.all([tasks(), tasks()]);
+	assert.equal(refreshes - before401, 1);
+	assert.equal(taskRequests - requestsBefore401, 2);
+	assert.equal(redirects.length, 0);
+
+	// Another tab reports the old 401 after the replacement cookie has arrived.
+	const late = await request(sessionPath, {
+		headers: {
+			"X-KEGE-Rejected-Token-Version": String(previous.tokenUpdatedAt),
+		},
+	});
+	const { session: current } = await late.json();
+	assert.notEqual(current.tokenUpdatedAt, previous.tokenUpdatedAt);
+	assert.ok(current.accessToken === accessToken);
+	assert.equal(refreshes - before401, 1);
+
+	forbidden = true;
+	await assert.rejects(tasks(), (e) => e.response?.status === 403);
+	forbidden = false;
+	assert.equal(refreshes - before401, 1);
+	assert.equal(redirects.length, 0);
+
+	accessToken = undefined;
+	refreshUnavailable = true;
+	await assert.rejects(tasks(), /временно недоступен/);
+	assert.equal(redirects.length, 0);
+	assert.ok(jar.size >= 3);
+	refreshUnavailable = false;
+	lastUpload = undefined;
+	assert.equal(
+		(await adminClient.post("attachments/createFile", form)).status,
+		204,
+	);
+	assert.match(lastUpload.body, /test upload/);
+	assert.equal(refreshes - before401, 2);
+
+	denyAccess = true;
+	const rejectedBefore = rejectedRequests;
 	await assert.rejects(
 		tasks(),
 		(e) => e.response?.status === 401 && !e.config.headers.Authorization,
 	);
+	assert.equal(rejectedRequests - rejectedBefore, 2);
+	assert.equal(refreshes - before401, 3);
+	assert.equal(redirects.pop(), "/login?callbackUrl=%2Fadmin%2Ftasks");
+	assert.equal(jar.size, 0);
+
+	denyAccess = false;
+	assert.equal((await login()).status, 200);
+	accessToken = undefined;
+	refreshToken = undefined;
+	const rejectedBeforeExpiry = rejectedRequests;
+	await assert.rejects(tasks(), /Сессия истекла/);
+	assert.equal(rejectedRequests - rejectedBeforeExpiry, 1);
 	assert.equal(redirects.pop(), "/login?callbackUrl=%2Fadmin%2Ftasks");
 	assert.equal(jar.size, 0);
 });

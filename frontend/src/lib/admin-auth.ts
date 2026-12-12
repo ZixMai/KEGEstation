@@ -37,24 +37,39 @@ export function loginUrl() {
 	return `/login?callbackUrl=${encodeURIComponent(path)}`;
 }
 
-async function readAccessToken() {
-	const { data, error } = await authClient.getSession();
+async function readAdminSession(rejectedVersion?: number) {
+	const { data, error } = await authClient.getSession({
+		fetchOptions: {
+			headers:
+				rejectedVersion === undefined
+					? {}
+					: { "X-KEGE-Rejected-Token-Version": String(rejectedVersion) },
+		},
+	});
 	if (error && error.status !== 401)
 		throw new Error("Сервис входа временно недоступен.");
 	if (!data?.session.accessToken) {
 		window.location.replace(loginUrl());
 		throw new Error("Сессия истекла.");
 	}
-	return data.session.accessToken;
+	return {
+		userId: data.user.id,
+		accessToken: data.session.accessToken,
+		tokenUpdatedAt: data.session.tokenUpdatedAt,
+	};
 }
 
 // Share only concurrent reads so a later request always sees logout or role changes.
-let pendingToken: Promise<string> | undefined;
-export function getAccessToken() {
+let pendingSession: ReturnType<typeof readAdminSession> | undefined;
+export async function getAdminSession(rejectedVersion?: number) {
 	if (typeof window === "undefined")
 		throw new Error("Admin requests require a browser session");
-	pendingToken ??= readAccessToken().finally(() => {
-		pendingToken = undefined;
+	if (pendingSession && rejectedVersion !== undefined) {
+		const current = await pendingSession;
+		if (current.tokenUpdatedAt !== rejectedVersion) return current;
+	}
+	pendingSession ??= readAdminSession(rejectedVersion).finally(() => {
+		pendingSession = undefined;
 	});
-	return pendingToken;
+	return pendingSession;
 }

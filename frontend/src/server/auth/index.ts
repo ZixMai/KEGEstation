@@ -73,9 +73,9 @@ const userOptions = {
 
 const kegeSession = customSession(async ({ user, session }, ctx) => {
 	// Expose only the API access token, never the session secret or refresh token.
-	const result = (accessToken: string | null) => ({
+	const result = (accessToken: string | null, tokenUpdatedAt?: number) => ({
 		user: { id: user.id, role: user.role },
-		session: { expiresAt: session.expiresAt, accessToken },
+		session: { expiresAt: session.expiresAt, accessToken, tokenUpdatedAt },
 	});
 	// The page guard calls auth.api.getSession with headers only, outside /api.
 	if (!ctx.request) return result(null);
@@ -93,8 +93,14 @@ const kegeSession = customSession(async ({ user, session }, ctx) => {
 		deleteSessionCookie(ctx);
 		throw new APIError("UNAUTHORIZED");
 	}
-	if (new Date(account.accessTokenExpiresAt).getTime() > Date.now() + 30_000) {
-		return result(account.accessToken);
+	// A delayed 401 may refer to a token another request has already replaced.
+	const updatedAt = new Date(account.updatedAt).getTime();
+	const rejectedAt = ctx.request.headers.get("X-KEGE-Rejected-Token-Version");
+	if (
+		rejectedAt !== String(updatedAt) &&
+		new Date(account.accessTokenExpiresAt).getTime() > Date.now() + 30_000
+	) {
+		return result(account.accessToken, updatedAt);
 	}
 
 	const tokens = await exchangeTokens({
@@ -107,12 +113,13 @@ const kegeSession = customSession(async ({ user, session }, ctx) => {
 		deleteSessionCookie(ctx);
 		throw new APIError("UNAUTHORIZED");
 	}
+	const refreshedAt = new Date();
 	await setAccountCookie(ctx, {
 		...account,
 		...tokens,
-		updatedAt: new Date(),
+		updatedAt: refreshedAt,
 	});
-	return result(tokens.accessToken);
+	return result(tokens.accessToken, refreshedAt.getTime());
 }, userOptions);
 
 function createAuth() {
