@@ -177,7 +177,8 @@ const EquationPopoverContent = ({
 
   return (
     <PopoverContent
-      className="flex gap-2"
+      className="grid w-96 max-w-[calc(100vw-1rem)] grid-cols-[minmax(0,1fr)_auto] items-start gap-2 p-3"
+      collisionPadding={8}
       onEscapeKeyDown={(e) => {
         e.preventDefault();
       }}
@@ -185,13 +186,16 @@ const EquationPopoverContent = ({
     >
       <EquationInput
         aria-label="Формула LaTeX"
-        className={cn('max-h-[50vh] grow resize-none p-2 text-sm', className)}
+        className={cn(
+          'max-h-[50vh] w-full min-w-0 resize-none rounded-md border border-input px-2 py-1.5 text-sm leading-5 outline-none focus:border-ring focus:ring-2 focus:ring-ring/20',
+          className
+        )}
         state={{ isInline, open, onClose }}
         autoFocus
         {...props}
       />
 
-      <Button variant="secondary" className="px-3" onClick={onClose}>
+      <Button type="button" variant="secondary" className="px-3" onClick={onClose}>
         Готово <CornerDownLeftIcon className="size-3.5" />
       </Button>
     </PopoverContent>
