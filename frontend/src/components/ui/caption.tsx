@@ -12,6 +12,7 @@ import {
 } from '@platejs/caption/react';
 import { createPrimitiveComponent } from '@udecode/cn';
 import { cva } from 'class-variance-authority';
+import { useEditorRef } from 'platejs/react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -46,9 +47,17 @@ export function Caption({
 export function CaptionTextarea(
   props: React.ComponentProps<typeof CaptionTextareaPrimitive>
 ) {
+  const editor = useEditorRef();
+
   return (
     <CaptionTextareaPrimitive
       {...props}
+      onFocus={(event) => {
+        // Otherwise Slate restores the image selection on Firefox's
+        // selectionchange and takes focus back from the caption.
+        editor.tf.deselectDOM();
+        props.onFocus?.(event);
+      }}
       onClick={(event) => {
         // Slate otherwise selects the enclosing image and blurs the textarea.
         event.stopPropagation();
