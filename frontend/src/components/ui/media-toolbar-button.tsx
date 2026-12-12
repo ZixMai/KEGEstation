@@ -67,8 +67,8 @@ const MEDIA_CONFIG: Record<
   [KEYS.img]: {
     accept: ['image/*'],
     icon: <ImageIcon className="size-4" />,
-    title: 'Insert Image',
-    tooltip: 'Image',
+    title: 'Вставить изображение',
+    tooltip: 'Изображение',
   },
   [KEYS.video]: {
     accept: ['video/*'],
@@ -101,6 +101,8 @@ export function MediaToolbarButton({
   return (
     <>
       <ToolbarSplitButton
+        aria-label={currentConfig?.title}
+        tooltip={currentConfig?.tooltip}
         onClick={() => {
           openFilePicker();
         }}
@@ -123,7 +125,7 @@ export function MediaToolbarButton({
           {...props}
         >
           <DropdownMenuTrigger asChild>
-            <ToolbarSplitButtonSecondary />
+            <ToolbarSplitButtonSecondary aria-label="Способ вставки" />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
@@ -134,11 +136,11 @@ export function MediaToolbarButton({
             <DropdownMenuGroup>
               <DropdownMenuItem onSelect={() => openFilePicker()}>
                 {currentConfig?.icon}
-                Upload from computer
+                Загрузить с компьютера
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setDialogOpen(true)}>
                 <LinkIcon />
-                Insert via URL
+                Вставить по ссылке
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
@@ -176,7 +178,7 @@ function MediaUrlDialogContent({
   const [url, setUrl] = React.useState('');
 
   const embedMedia = React.useCallback(() => {
-    if (!isUrl(url)) return toast.error('Invalid URL');
+    if (!isUrl(url)) return toast.error('Проверьте ссылку');
 
     setOpen(false);
     editor.tf.insertNodes({
@@ -215,14 +217,14 @@ function MediaUrlDialogContent({
       </AlertDialogDescription>
 
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogCancel>Отмена</AlertDialogCancel>
         <AlertDialogAction
           onClick={(e) => {
             e.preventDefault();
             embedMedia();
           }}
         >
-          Accept
+          Вставить
         </AlertDialogAction>
       </AlertDialogFooter>
     </>

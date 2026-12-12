@@ -1,70 +1,89 @@
-'use client';
+"use client";
 
 import {
-  BoldIcon,
-  CodeIcon,
-  ItalicIcon,
-  StrikethroughIcon,
-  SubscriptIcon,
-  SuperscriptIcon,
-  UnderlineIcon,
-} from 'lucide-react';
-import { KEYS } from 'platejs';
+	BoldIcon,
+	CodeIcon,
+	ItalicIcon,
+	Redo2Icon,
+	StrikethroughIcon,
+	SubscriptIcon,
+	SuperscriptIcon,
+	UnderlineIcon,
+	Undo2Icon,
+} from "lucide-react";
+import { KEYS } from "platejs";
+import { useEditorRef, useEditorSelector } from "platejs/react";
 
-import { InlineEquationToolbarButton } from '@/components/ui/equation-toolbar-button';
-import { FixedToolbar } from '@/components/ui/fixed-toolbar';
-import { MarkToolbarButton } from '@/components/ui/mark-toolbar-button';
-import { MediaToolbarButton } from '@/components/ui/media-toolbar-button';
-import { TableToolbarButton } from '@/components/ui/table-toolbar-button';
-import { ToolbarGroup, ToolbarSeparator } from '@/components/ui/toolbar';
+import { InlineEquationToolbarButton } from "@/components/ui/equation-toolbar-button";
+import { FixedToolbar } from "@/components/ui/fixed-toolbar";
+import { MarkToolbarButton } from "@/components/ui/mark-toolbar-button";
+import { MediaToolbarButton } from "@/components/ui/media-toolbar-button";
+import { TableToolbarButton } from "@/components/ui/table-toolbar-button";
+import { ToolbarButton, ToolbarGroup } from "@/components/ui/toolbar";
+
+const marks = [
+	[KEYS.bold, BoldIcon, "Полужирный"],
+	[KEYS.italic, ItalicIcon, "Курсив"],
+	[KEYS.underline, UnderlineIcon, "Подчёркнутый"],
+	[KEYS.strikethrough, StrikethroughIcon, "Зачёркнутый"],
+	[KEYS.code, CodeIcon, "Код"],
+	[KEYS.sup, SuperscriptIcon, "Верхний индекс"],
+	[KEYS.sub, SubscriptIcon, "Нижний индекс"],
+] as const;
 
 export function TaskEditorToolbar() {
-  return (
-    <FixedToolbar className="overflow-x-auto">
-      <ToolbarGroup>
-        <MarkToolbarButton nodeType={KEYS.bold} tooltip="Bold (Ctrl+B)">
-          <BoldIcon />
-        </MarkToolbarButton>
-        <MarkToolbarButton nodeType={KEYS.italic} tooltip="Italic (Ctrl+I)">
-          <ItalicIcon />
-        </MarkToolbarButton>
-        <MarkToolbarButton nodeType={KEYS.underline} tooltip="Underline (Ctrl+U)">
-          <UnderlineIcon />
-        </MarkToolbarButton>
-        <MarkToolbarButton
-          nodeType={KEYS.strikethrough}
-          tooltip="Strikethrough (Ctrl+Shift+X)"
-        >
-          <StrikethroughIcon />
-        </MarkToolbarButton>
-        <MarkToolbarButton nodeType={KEYS.code} tooltip="Code (Ctrl+E)">
-          <CodeIcon />
-        </MarkToolbarButton>
-        <MarkToolbarButton nodeType={KEYS.sup} tooltip="Superscript">
-          <SuperscriptIcon />
-        </MarkToolbarButton>
-        <MarkToolbarButton nodeType={KEYS.sub} tooltip="Subscript">
-          <SubscriptIcon />
-        </MarkToolbarButton>
-      </ToolbarGroup>
+	const editor = useEditorRef();
+	const canUndo = useEditorSelector((e) => e.history.undos.length > 0, []);
+	const canRedo = useEditorSelector((e) => e.history.redos.length > 0, []);
 
-      <ToolbarSeparator />
-
-      <ToolbarGroup>
-        <InlineEquationToolbarButton tooltip="Equation" />
-      </ToolbarGroup>
-
-      <ToolbarSeparator />
-
-      <ToolbarGroup>
-        <TableToolbarButton />
-      </ToolbarGroup>
-
-      <ToolbarSeparator />
-
-      <ToolbarGroup>
-        <MediaToolbarButton nodeType={KEYS.img} />
-      </ToolbarGroup>
-    </FixedToolbar>
-  );
+	return (
+		<FixedToolbar
+			aria-label="Форматирование текста"
+			className="flex-wrap justify-start gap-y-1 px-2"
+		>
+			<ToolbarGroup>
+				<ToolbarButton
+					aria-label="Отменить"
+					disabled={!canUndo}
+					onClick={() => {
+						editor.tf.undo();
+						editor.tf.focus();
+					}}
+					onMouseDown={(e) => e.preventDefault()}
+					tooltip="Отменить"
+				>
+					<Undo2Icon />
+				</ToolbarButton>
+				<ToolbarButton
+					aria-label="Повторить"
+					disabled={!canRedo}
+					onClick={() => {
+						editor.tf.redo();
+						editor.tf.focus();
+					}}
+					onMouseDown={(e) => e.preventDefault()}
+					tooltip="Повторить"
+				>
+					<Redo2Icon />
+				</ToolbarButton>
+			</ToolbarGroup>
+			<ToolbarGroup>
+				{marks.map(([type, Icon, label]) => (
+					<MarkToolbarButton
+						aria-label={label}
+						key={type}
+						nodeType={type}
+						tooltip={label}
+					>
+						<Icon />
+					</MarkToolbarButton>
+				))}
+			</ToolbarGroup>
+			<ToolbarGroup>
+				<InlineEquationToolbarButton aria-label="Вставить формулу" />
+				<TableToolbarButton />
+				<MediaToolbarButton nodeType={KEYS.img} />
+			</ToolbarGroup>
+		</FixedToolbar>
+	);
 }
