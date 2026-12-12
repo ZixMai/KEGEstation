@@ -21,6 +21,7 @@ public class UpdateEndpoint(
     {
         Put("/updateTask");
         Group<TaskGroup>();
+        Roles(nameof(Role.ADMIN), nameof(Role.TEACHER));
         AllowFileUploads();
 
         Description(b => b.WithName("UpdateTask"));
@@ -36,7 +37,7 @@ public class UpdateEndpoint(
             await Send.NotFoundAsync(ct);
             return;
         }
-        if (role != Role.ADMIN && (kimTask.CreatorId != userId || role == Role.STUDENT || role == Role.TEACHER))
+        if (role != Role.ADMIN && (role != Role.TEACHER || kimTask.CreatorId != userId))
         {
             await Send.ForbiddenAsync(ct);
             return;

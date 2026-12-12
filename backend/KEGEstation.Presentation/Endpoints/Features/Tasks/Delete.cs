@@ -19,6 +19,7 @@ public class DeleteTaskEndpoint(
     {
         Delete("/deleteTask");
         Group<TaskGroup>();
+        Roles(nameof(Role.ADMIN), nameof(Role.TEACHER));
 
         Description(b => b.WithName("DeleteTask"));
     }
@@ -34,7 +35,7 @@ public class DeleteTaskEndpoint(
             return;
         }
 
-        if (role != Role.ADMIN && (kimTask.CreatorId != userId || role == Role.STUDENT || role == Role.TEACHER))
+        if (role != Role.ADMIN && (role != Role.TEACHER || kimTask.CreatorId != userId))
         {
             await Send.ForbiddenAsync(ct);
             return;

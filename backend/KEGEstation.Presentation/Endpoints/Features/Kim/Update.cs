@@ -1,5 +1,3 @@
-using System.Data;
-using System.Security.Claims;
 using FastEndpoints;
 using FluentValidation;
 using KEGEstation.Application.Abstractions;
@@ -7,11 +5,10 @@ using KEGEstation.Domain;
 using KEGEstation.Domain.Utils;
 using KEGEstation.Presentation.Groups;
 using Microsoft.EntityFrameworkCore;
-using DbContext = KEGEstation.Infrastructure.DbContext;
 
 namespace KEGEstation.Presentation.Endpoints.Features.Kim;
 
-public class UpdateEndpoint(DbContext db, IKimRepository kims, IKimTaskRepository tasks)
+public class UpdateEndpoint(IKimRepository kims, IKimTaskRepository tasks)
     : Endpoint<UpdateKimRequest>
 {
     public override void Configure()
@@ -41,16 +38,31 @@ public class UpdateEndpoint(DbContext db, IKimRepository kims, IKimTaskRepositor
     {
         var (userId, role) = User.GetIdAndRole();
         var kim = await kims.GetByIdAsync(req.KimId, ct);
-        
-        if (role != Role.ADMIN && (kim?.CreatorId != userId || role == Role.STUDENT || role == Role.TEACHER))
+        if (kim is null)
+        {
+            await Send.NotFoundAsync(ct);
+            return;
+        }
+
+        if (role != Role.ADMIN && (role != Role.TEACHER || kim.CreatorId != userId))
         {
             await Send.ForbiddenAsync(ct);
             return;
         }
 
+        var taskIds = req.TaskIds!;
+        var existingTaskIds = await tasks.GetExistingIdsAsync(taskIds, ct);
+        var missingTaskIds = taskIds.Except(existingTaskIds).Order().ToArray();
+        if (missingTaskIds.Length > 0)
+        {
+            AddError(x => x.TaskIds, $"Задания не найдены: {string.Join(", ", missingTaskIds)}.");
+            await Send.ErrorsAsync(cancellation: ct);
+            return;
+        }
+
         try
         {
-            await kims.ReplaceTasksAsync(req.KimId, req.TaskIds ?? [], ct);
+            await kims.ReplaceTasksAsync(kim.Id, taskIds, ct);
             await Send.NoContentAsync(ct);
         }
         catch (DbUpdateConcurrencyException)
