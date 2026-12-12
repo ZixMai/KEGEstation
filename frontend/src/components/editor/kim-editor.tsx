@@ -8,10 +8,9 @@ import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { useCreateKim, useGetAllTasks } from "@/api/kim";
-import { LatexWrapper } from "@/components/latex-wrapper";
+import { TaskCard } from "@/components/editor/task-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
   FieldError,
@@ -200,37 +199,16 @@ export function KimEditor() {
           )}
 
           {tasks && tasks.length > 0 && (
-            <div className="space-y-2">
+            <div className="grid gap-5">
               {tasks.map((task) => (
-                <label
+                <TaskCard
                   key={task.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${
-                    selectedTaskIds.has(task.id)
-                      ? "border-primary bg-primary/5"
-                      : "hover:bg-muted/50"
-                  }`}
-                >
-                  <Checkbox
-                    checked={selectedTaskIds.has(task.id)}
-                    onCheckedChange={() => toggleTask(task.id)}
-                  />
-                  <h3>ID {task.id}</h3>
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                    {task.number ?? "–"}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm">
-                      {task.text ? (
-                        <LatexWrapper content={task.text} />
-                      ) : (
-                        "Без текста"
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Ключ: {task.key}
-                    </p>
-                  </div>
-                </label>
+                  task={task}
+                  selection={{
+                    checked: selectedTaskIds.has(task.id),
+                    onChange: () => toggleTask(task.id),
+                  }}
+                />
               ))}
             </div>
           )}
