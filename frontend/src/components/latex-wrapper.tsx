@@ -1,8 +1,7 @@
 "use client";
 
 import {useEffect, useRef} from "react";
-//@ts-ignore
-import renderMathInElement from 'katex/dist/contrib/auto-render.mjs';
+import renderMathInElement from "katex/contrib/auto-render";
 import "katex/dist/katex.min.css";
 
 interface LatexWrapperProps {

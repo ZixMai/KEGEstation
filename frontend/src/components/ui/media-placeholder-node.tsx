@@ -15,7 +15,7 @@ import { KEYS } from 'platejs';
 import { PlateElement, useEditorPlugin, withHOC } from 'platejs/react';
 import { useFilePicker } from 'use-file-picker';
 
-import { cn } from '@/lib/utils';
+import { cn, toFileList } from '@/lib/utils';
 import { useUploadFile } from '@/hooks/use-upload-file';
 
 const CONTENT: Record<
@@ -69,14 +69,15 @@ export const PlaceholderElement = withHOC(
     const { openFilePicker } = useFilePicker({
       accept: currentContent?.accept ?? ['*'],
       multiple: true,
-      onFilesSelected: ({ plainFiles: updatedFiles }) => {
-        const firstFile = updatedFiles[0];
-        const restFiles = updatedFiles.slice(1);
+      readFilesContent: false,
+      onFilesSelected: ({ plainFiles }) => {
+        const [firstFile, ...restFiles] = plainFiles ?? [];
+        if (!firstFile) return;
 
         replaceCurrentPlaceholder(firstFile);
 
         if (restFiles.length > 0) {
-          editor.getTransforms(PlaceholderPlugin).insert.media(restFiles);
+          editor.getTransforms(PlaceholderPlugin).insert.media(toFileList(restFiles));
         }
       },
     });

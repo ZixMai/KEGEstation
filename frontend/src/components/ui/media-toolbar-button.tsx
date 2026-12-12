@@ -35,6 +35,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { toFileList } from '@/lib/utils';
 
 import {
   ToolbarSplitButton,
@@ -90,8 +91,10 @@ export function MediaToolbarButton({
   const { openFilePicker } = useFilePicker({
     accept: currentConfig?.accept ?? ['*'],
     multiple: true,
-    onFilesSelected: ({ plainFiles: updatedFiles }) => {
-      editor.getTransforms(PlaceholderPlugin).insert.media(updatedFiles);
+    readFilesContent: false,
+    onFilesSelected: ({ plainFiles }) => {
+      if (!plainFiles?.length) return;
+      editor.getTransforms(PlaceholderPlugin).insert.media(toFileList(plainFiles));
     },
   });
 

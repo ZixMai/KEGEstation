@@ -45,10 +45,10 @@ import { TaskEditorToolbar } from "./task-editor-toolbar";
 import {toast} from "sonner";
 
 const taskSchema = z.object({
-  number: z.coerce.number().min(1, "Номер задания обязателен"),
+  number: z.coerce.number<string | number>().min(1, "Номер задания обязателен"),
   key: z.string().min(1, "Ключ ответа обязателен"),
-  answerColumnsSize: z.coerce.number().min(0),
-  answerRowsSize: z.coerce.number().min(0),
+  answerColumnsSize: z.coerce.number<string | number>().min(0),
+  answerRowsSize: z.coerce.number<string | number>().min(0),
 });
 
 type TaskFormValues = z.infer<typeof taskSchema>;
@@ -78,7 +78,7 @@ export function TaskEditor({ task }: TaskEditorProps) {
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
 
-  const form = useForm<TaskFormValues>({
+  const form = useForm<z.input<typeof taskSchema>, unknown, TaskFormValues>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
       number: task?.number ?? 1,
@@ -88,8 +88,8 @@ export function TaskEditor({ task }: TaskEditorProps) {
     },
   });
 
-  const answerColumnsSize = form.watch("answerColumnsSize");
-  const answerRowsSize = form.watch("answerRowsSize");
+  const answerColumnsSize = Number(form.watch("answerColumnsSize"));
+  const answerRowsSize = Number(form.watch("answerRowsSize"));
   const isMatrixAnswer = answerColumnsSize > 0 && answerRowsSize > 0;
 
   const handleSubmit = async (data: TaskFormValues) => {
