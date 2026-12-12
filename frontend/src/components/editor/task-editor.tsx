@@ -378,7 +378,11 @@ export function TaskEditor({ task }: TaskEditorProps) {
             hidden={preview !== null}
             className="rounded-lg border focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20"
           >
-            <Plate editor={editor} onValueChange={() => setSubmitSuccess(false)}>
+            <Plate
+              editor={editor}
+              readOnly={preview !== null}
+              onValueChange={() => setSubmitSuccess(false)}
+            >
               <TaskEditorToolbar />
               <EditorContainer
                 className="h-[clamp(28rem,68dvh,60rem)] scroll-pb-16 overflow-auto rounded-b-lg"
