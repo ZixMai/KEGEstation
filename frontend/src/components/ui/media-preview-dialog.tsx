@@ -60,6 +60,7 @@ export function MediaPreviewDialog() {
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="relative flex max-h-screen w-full items-center">
           <PreviewImage
+            alt="Просмотр изображения"
             className={cn(
               'mx-auto block max-h-[calc(100vh-4rem)] w-auto object-contain transition-transform'
             )}
@@ -71,6 +72,7 @@ export function MediaPreviewDialog() {
             <div className="flex gap-1">
               <button
                 {...prevProps}
+                aria-label="Предыдущее изображение"
                 className={cn(
                   buttonVariants({
                     variant: prevDisabled ? 'disabled' : 'default',
@@ -83,6 +85,7 @@ export function MediaPreviewDialog() {
               {(currentUrlIndex ?? 0) + 1}
               <button
                 {...nextProps}
+                aria-label="Следующее изображение"
                 className={cn(
                   buttonVariants({
                     variant: nextDisabled ? 'disabled' : 'default',
@@ -101,6 +104,7 @@ export function MediaPreviewDialog() {
                   })
                 )}
                 {...zommOutProps}
+                aria-label="Уменьшить"
                 type="button"
               >
                 <Minus className="size-4" />
@@ -108,7 +112,10 @@ export function MediaPreviewDialog() {
               <div className="mx-px">
                 {isEditingScale ? (
                   <>
-                    <ScaleInput className="w-10 rounded px-1 text-slate-500 outline" />{' '}
+                    <ScaleInput
+                      aria-label="Масштаб в процентах"
+                      className="w-10 rounded px-1 text-slate-500 outline"
+                    />{' '}
                     <span>%</span>
                   </>
                 ) : (
@@ -122,17 +129,23 @@ export function MediaPreviewDialog() {
                   })
                 )}
                 {...zoomInProps}
+                aria-label="Увеличить"
                 type="button"
               >
                 <Plus className="size-4" />
               </button>
             </div>
             {/* TODO: downLoad the image */}
-            <button className={cn(buttonVariants())} type="button">
+            <button
+              aria-label="Скачать изображение"
+              className={cn(buttonVariants())}
+              type="button"
+            >
               <Download className="size-4" />
             </button>
             <button
               {...closeProps}
+              aria-label="Закрыть просмотр"
               className={cn(buttonVariants())}
               type="button"
             >

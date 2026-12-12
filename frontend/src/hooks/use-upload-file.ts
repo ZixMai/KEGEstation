@@ -60,11 +60,7 @@ export function useUploadFile({
 
       return result;
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Something went wrong, please try again later.';
-      toast.error(message);
+      toast.error(`Не удалось загрузить файл «${file.name}». Попробуйте ещё раз.`);
       onUploadError?.(error);
     } finally {
       setProgress(0);

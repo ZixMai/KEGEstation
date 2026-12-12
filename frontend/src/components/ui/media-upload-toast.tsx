@@ -19,48 +19,34 @@ const useUploadErrorToast = () => {
     if (!uploadError) return;
 
     const { code, data } = uploadError;
+    const names = data.files.map((file) => file.name).join(', ');
 
     switch (code) {
       case UploadErrorCode.INVALID_FILE_SIZE: {
-        toast.error(
-          `The size of files ${data.files
-            .map((f) => f.name)
-            .join(', ')} is invalid`
-        );
+        toast.error(`Недопустимый размер файла (${names}).`);
 
         break;
       }
       case UploadErrorCode.INVALID_FILE_TYPE: {
-        toast.error(
-          `The type of files ${data.files
-            .map((f) => f.name)
-            .join(', ')} is invalid`
-        );
+        toast.error(`Формат файла не поддерживается (${names}).`);
 
         break;
       }
       case UploadErrorCode.TOO_LARGE: {
-        toast.error(
-          `The size of files ${data.files
-            .map((f) => f.name)
-            .join(', ')} is too large than ${data.maxFileSize}`
+        const limit = data.maxFileSize.replace(/(KB|MB|GB|B)$/i, (unit) =>
+          ` ${({ KB: 'КБ', MB: 'МБ', GB: 'ГБ', B: 'Б' })[unit.toUpperCase()]}`
         );
+        toast.error(`Размер файла (${names}) превышает ${limit}.`);
 
         break;
       }
       case UploadErrorCode.TOO_LESS_FILES: {
-        toast.error(
-          `The mini um number of files is ${data.minFileCount} for ${data.fileType}`
-        );
+        toast.error(`Минимальное количество файлов — ${data.minFileCount}.`);
 
         break;
       }
       case UploadErrorCode.TOO_MANY_FILES: {
-        toast.error(
-          `The maximum number of files is ${data.maxFileCount} ${
-            data.fileType ? `for ${data.fileType}` : ''
-          }`
-        );
+        toast.error(`Максимальное количество файлов — ${data.maxFileCount}.`);
 
         break;
       }
