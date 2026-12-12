@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import apiClient from '@/lib/axios';
+import { adminClient } from '@/lib/axios';
 import { toast } from 'sonner';
 
 export interface UploadedFile {
@@ -35,7 +35,7 @@ export function useUploadFile({
       formData.append('s3Key', s3Key);
       formData.append('file', file);
 
-      await apiClient.post('attachments/createFile', formData, {
+      await adminClient.post('attachments/createFile', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         onUploadProgress: (progressEvent) => {
           if (progressEvent.total) {

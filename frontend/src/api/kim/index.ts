@@ -1,5 +1,5 @@
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import apiClient from "@/lib/axios";
+import apiClient, { adminClient } from "@/lib/axios";
 
 export type GetKimRequest = {
   kimId: number;
@@ -127,7 +127,7 @@ export function useCreateTask() {
 
   return useMutation({
     mutationFn: async (formData: FormData) => {
-      const response = await apiClient.post<CreateTaskResponse>(
+      const response = await adminClient.post<CreateTaskResponse>(
         "tasks/createTask",
         formData,
         {
@@ -147,7 +147,7 @@ export function useCreateTask() {
 export function useGetAllTasks() {
   return useQuery({
     queryFn: async () =>
-      (await apiClient.get<GetAllTasksItem[]>("tasks/getAllTasks")).data,
+      (await adminClient.get<GetAllTasksItem[]>("tasks/getAllTasks")).data,
     queryKey: ["tasks/getAllTasks"],
   });
 }
@@ -157,7 +157,7 @@ export function useUpdateTask() {
 
   return useMutation({
     mutationFn: async (formData: FormData) => {
-      await apiClient.put("tasks/updateTask", formData, {
+      await adminClient.put("tasks/updateTask", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
     },
@@ -174,7 +174,7 @@ export function useDeleteTask() {
 
   return useMutation({
     mutationFn: async (taskId: number) => {
-      await apiClient.delete("tasks/deleteTask", { data: { taskId } });
+      await adminClient.delete("tasks/deleteTask", { data: { taskId } });
     },
       onSuccess: async () => {
           await queryClient.invalidateQueries({
@@ -195,7 +195,7 @@ export function useCreateKim() {
       realMode: boolean;
       tasks: number[];
     }) => {
-      await apiClient.post("kim/create", data);
+      await adminClient.post("kim/create", data);
     },
       onSuccess: async () => {
           await queryClient.invalidateQueries({

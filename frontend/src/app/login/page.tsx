@@ -1,8 +1,8 @@
 "use client";
 
 import {Suspense, useState} from "react";
-import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { adminPath, signIn } from "@/lib/admin-auth";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,9 +16,8 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 function LoginPageContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/admin/tasks";
+  const callbackUrl = adminPath(searchParams.get("callbackUrl"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,22 +30,15 @@ function LoginPageContent() {
     setIsLoading(true);
 
     try {
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (result?.error) {
-        setError("Неверный email или пароль");
+      const result = await signIn(email.trim(), password);
+      if (result.ok) {
+        window.location.replace(callbackUrl);
+      } else if (result.status === 429) {
+        setError("Слишком много попыток. Попробуйте через минуту.");
+      } else if (result.status === 400 || result.status === 401) {
+        setError("Неверный email, пароль или недостаточно прав для входа.");
       } else {
-        // Fetch session to get accessToken and store in localStorage
-        const sessionRes = await fetch("/api/auth/session");
-        const session = await sessionRes.json();
-        if (session?.accessToken) {
-          localStorage.setItem("token", session.accessToken);
-        }
-        router.push(callbackUrl);
+        setError("Сервис входа временно недоступен.");
       }
     } catch {
       setError("Ошибка при входе");
@@ -70,6 +62,7 @@ function LoginPageContent() {
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@example.com"
@@ -82,6 +75,7 @@ function LoginPageContent() {
                 <Input
                   id="password"
                   type="password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -90,7 +84,7 @@ function LoginPageContent() {
               </Field>
 
               {error && (
-                <p className="text-sm text-destructive">{error}</p>
+                <p role="alert" className="text-sm text-destructive">{error}</p>
               )}
 
               <Button type="submit" className="w-full" disabled={isLoading}>

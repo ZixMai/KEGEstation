@@ -24,32 +24,10 @@ interface UserState {
     theme: string;
     setUser: (user: User | null) => void;
     loadUser: () => void;
-    // logout: () => void;
     toggleTheme: () => void;
     clearUser: () => void;
 }
 
-// function parseJwt(token: string): User | null {
-//   try {
-//     const base64Url = token.split(".")[1];
-//     if (!base64Url) return null;
-//     const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-//     const jsonPayload = decodeURIComponent(
-//       window
-//         .atob(base64)
-//         .split("")
-//         .map((c) => {
-//           return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
-//         })
-//         .join("")
-//     );
-//
-//     return JSON.parse(jsonPayload);
-//   } catch {
-//     return null;
-//   }
-// }
-//
 // function initTheme(): string {
 //   if (typeof window === "undefined") return "light-theme";
 //
@@ -74,13 +52,6 @@ export const useUserStore = create<UserState>()(
 
             setUser: (user) => set({user}),
 
-            // logout: () => {
-            //   set({ user: null });
-            //   if (typeof window !== "undefined") {
-            //     localStorage.removeItem("token");
-            //     window.location.href = "/";
-            //   }
-            // },
             loadUser: () => {
                 const data = getLocalStorage();
 
@@ -109,13 +80,3 @@ export const useUserStore = create<UserState>()(
         }
     )
 );
-
-// export function authFromToken(token: string) {
-//   const user = parseJwt(token);
-//   if (user) {
-//     useUserStore.getState().setUser(user);
-//     if (typeof window !== "undefined") {
-//       localStorage.setItem("token", token);
-//     }
-//   }
-// }

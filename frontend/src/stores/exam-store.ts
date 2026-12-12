@@ -185,9 +185,6 @@ export const useExamStore = create<ExamState>()(
 
         rateAnswers(kimData.tasksForKim);
 
-        const token =
-            typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
         const result = kimData.tasksForKim.map(
             ({number, answer,  /*key*/ id, score}) => ({
                 number,

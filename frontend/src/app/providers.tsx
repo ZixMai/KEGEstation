@@ -3,7 +3,6 @@
 import {useEffect} from "react";
 import {isServer, QueryClient, QueryClientProvider,} from '@tanstack/react-query'
 import { TooltipProvider } from '@/components/ui/tooltip';
-import "@/lib/axios"; // Initialize axios
 
 function makeQueryClient() {
     return new QueryClient({
@@ -37,8 +36,12 @@ export function Providers({children}: { children: React.ReactNode }) {
     const queryClient = getQueryClient()
 
     useEffect(() => {
-        // Initialize axios on client side
-        import("@/lib/axios");
+        // Remove the previous login flow's bearer token on upgrade.
+        try {
+            localStorage.removeItem("token");
+        } catch {
+            // Storage can be disabled by the browser.
+        }
     }, []);
 
     return (

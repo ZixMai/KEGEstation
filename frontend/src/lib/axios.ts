@@ -1,35 +1,44 @@
 import axios from "axios";
 import axiosRetry from "axios-retry";
+import { getAccessToken, loginUrl, signOut } from "@/lib/admin-auth";
 
-// Create axios instance
+const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
 export const apiClient = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || "",
-    timeout: 10000,
+	baseURL: apiUrl,
+	timeout: 10000,
 });
 
-// Setup axios retry
 axiosRetry(apiClient, {
-    retries: 5,
-    retryDelay: axiosRetry.linearDelay(),
+	retries: 5,
+	retryDelay: axiosRetry.linearDelay(),
 });
 
-// Add auth token to requests
-apiClient.interceptors.request.use(
-    (config) => {
-        if (typeof window !== "undefined") {
-            const token = localStorage.getItem("token");
-            if (token) {
-                config.headers.Authorization = `Bearer ${token}`;
-            }
-        }
-        return config;
-    },
-    (error) => Promise.reject(error)
-);
+export const adminClient = axios.create({
+	baseURL: apiUrl,
+	timeout: 70000,
+});
 
-// Make it available globally for legacy code if needed
-if (typeof window !== "undefined") {
-    (window as any).axios = apiClient;
-}
+adminClient.interceptors.request.use(async (config) => {
+	if (
+		!apiUrl ||
+		new URL(adminClient.getUri(config)).origin !== new URL(apiUrl).origin
+	) {
+		throw new Error("Unexpected admin API origin");
+	}
+	config.headers.set("Authorization", `Bearer ${await getAccessToken()}`);
+	return config;
+});
+
+adminClient.interceptors.response.use(undefined, async (error: unknown) => {
+	if (axios.isAxiosError(error)) {
+		error.config?.headers.delete("Authorization");
+		if (error.response?.status === 401) {
+			const login = loginUrl();
+			await signOut(login).catch(() => window.location.replace(login));
+		}
+	}
+	throw error;
+});
 
 export default apiClient;

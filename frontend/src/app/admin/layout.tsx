@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { toast } from "sonner";
+import { signOut } from "@/lib/admin-auth";
 import { LogOutIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -44,10 +45,7 @@ export default function AdminLayout({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => {
-              localStorage.removeItem("token");
-              signOut({ callbackUrl: "/" });
-            }}
+            onClick={() => signOut().catch(() => toast.error("Не удалось выйти. Попробуйте ещё раз."))}
           >
             <LogOutIcon className="mr-2 size-4" />
             Выйти

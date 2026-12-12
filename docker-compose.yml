@@ -49,9 +49,14 @@ services:
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: ${NextConfiguration__ApiUrl:-http://localhost:8080/api/v1/}
+      KEGE_API_URL: ${NextConfiguration__ApiUrl:-http://backend:8080/api/v1/}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NextConfiguration__ApiUrl:-http://localhost:8080/api/v1/}
     ports:
       - "127.0.0.1:3000:3000"
     networks:
