@@ -12,6 +12,7 @@ export function ImageElementStatic(
   props: SlateElementProps<TImageElement & TCaptionProps & TResizableProps>
 ) {
   const { align = 'center', caption, url, width } = props.element;
+  const captionText = caption?.[0] && NodeApi.string(caption[0]);
 
   return (
     <SlateElement {...props} className="py-2.5">
@@ -28,12 +29,12 @@ export function ImageElementStatic(
             alt={(props.attributes as any).alt}
             src={url}
           />
-          {caption && (
+          {captionText && (
             <figcaption
-              className="mx-auto mt-2 h-[24px] max-w-full"
+              className="mx-auto mt-2 max-w-full text-sm whitespace-pre-wrap break-words"
               style={{ textAlign: 'center' }}
             >
-              {caption[0] ? NodeApi.string(caption[0]) : ''}
+              {captionText}
             </figcaption>
           )}
         </div>

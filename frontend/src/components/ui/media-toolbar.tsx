@@ -2,17 +2,18 @@
 
 import * as React from 'react';
 
-import type { WithRequiredKey } from 'platejs';
-
 import {
   FloatingMedia as FloatingMediaPrimitive,
   FloatingMediaStore,
+  ImagePlugin,
   useFloatingMediaValue,
   useImagePreviewValue,
 } from '@platejs/media/react';
 import { cva } from 'class-variance-authority';
 import { Link, Trash2Icon } from 'lucide-react';
+import { KEYS, type WithRequiredKey } from 'platejs';
 import {
+  ElementProvider,
   useEditorRef,
   useEditorSelector,
   useElement,
@@ -36,6 +37,30 @@ const inputVariants = cva(
   'flex h-[28px] w-full rounded-md border-none bg-transparent px-1.5 py-1 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-transparent md:text-sm'
 );
 
+export function ImageToolbar() {
+  const editor = useEditorRef();
+  const isFocusedLast = useFocusedLast();
+  const isPreviewOpen = useImagePreviewValue('isOpen', editor.id);
+  const image = useEditorSelector((editor) => {
+    const node = editor.api.isCollapsed() && editor.api.block()?.[0];
+    return node && node.type === KEYS.img ? node : null;
+  }, []);
+
+  if (!image || !isFocusedLast || isPreviewOpen) return null;
+
+  return (
+    <ElementProvider element={image} key={String(image.id)}>
+      <div
+        className="flex items-center border-l pl-1 sm:ml-auto"
+        role="group"
+        aria-label="Изображение"
+      >
+        <MediaActions plugin={ImagePlugin} />
+      </div>
+    </ElementProvider>
+  );
+}
+
 export function MediaToolbar({
   children,
   plugin,
@@ -58,60 +83,69 @@ export function MediaToolbar({
     selected &&
     selectionCollapsed &&
     !isImagePreviewOpen;
-  const isEditing = useFloatingMediaValue('isEditing');
-
-  React.useEffect(() => {
-    if (!open && isEditing) {
-      FloatingMediaStore.set('isEditing', false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  const element = useElement();
-  const { props: buttonProps } = useRemoveNodeButton({ element });
 
   return (
     <Popover open={open} modal={false}>
       <PopoverAnchor>{children}</PopoverAnchor>
 
       <PopoverContent
-        className="w-auto p-1"
+        className="w-auto max-w-[calc(100vw-1rem)] p-1"
+        side="top"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        {isEditing ? (
-          <div className="flex w-[330px] flex-col">
-            <div className="flex items-center">
-              <div className="flex items-center pr-1 pl-2 text-muted-foreground">
-                <Link className="size-4" />
-              </div>
-
-              <FloatingMediaPrimitive.UrlInput
-                className={inputVariants()}
-                placeholder="Paste the embed link..."
-                options={{ plugin }}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="box-content flex items-center">
-            <FloatingMediaPrimitive.EditButton
-              className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-            >
-              Edit link
-            </FloatingMediaPrimitive.EditButton>
-
-            <CaptionButton size="sm" variant="ghost">
-              Caption
-            </CaptionButton>
-
-            <Separator orientation="vertical" className="mx-1 h-6" />
-
-            <Button size="sm" variant="ghost" {...buttonProps}>
-              <Trash2Icon />
-            </Button>
-          </div>
-        )}
+        <MediaActions plugin={plugin} />
       </PopoverContent>
     </Popover>
+  );
+}
+
+function MediaActions({ plugin }: { plugin: WithRequiredKey }) {
+  const isEditing = useFloatingMediaValue('isEditing');
+  const element = useElement();
+  const { props: buttonProps } = useRemoveNodeButton({ element });
+  const isImage = plugin.key === KEYS.img;
+  const removeLabel = isImage ? 'Удалить изображение' : 'Удалить';
+
+  React.useEffect(() => () => FloatingMediaStore.actions.reset(), []);
+
+  if (isEditing) {
+    return (
+      <div className="flex h-8 w-[min(330px,calc(100vw-5rem))] items-center gap-1 pl-2">
+        <Link className="size-4 shrink-0 text-muted-foreground" />
+        <FloatingMediaPrimitive.UrlInput
+          aria-label={isImage ? 'Ссылка на изображение' : 'Ссылка'}
+          className={inputVariants()}
+          placeholder="Вставьте ссылку"
+          options={{ plugin }}
+          autoFocus
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center">
+      <CaptionButton size="sm" variant="ghost">
+        Подпись
+      </CaptionButton>
+      <FloatingMediaPrimitive.EditButton
+        aria-label="Изменить ссылку"
+        title="Изменить ссылку"
+        className={buttonVariants({ size: 'sm', variant: 'ghost' })}
+      >
+        <Link className="sm:hidden" />
+        <span className="hidden sm:inline">Изменить ссылку</span>
+      </FloatingMediaPrimitive.EditButton>
+      <Separator orientation="vertical" className="mx-1 h-6" />
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        {...buttonProps}
+        aria-label={removeLabel}
+        title={removeLabel}
+      >
+        <Trash2Icon />
+      </Button>
+    </div>
   );
 }

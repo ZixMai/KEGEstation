@@ -17,6 +17,7 @@ import { useEditorRef, useEditorSelector } from "platejs/react";
 import { InlineEquationToolbarButton } from "@/components/ui/equation-toolbar-button";
 import { FixedToolbar } from "@/components/ui/fixed-toolbar";
 import { MarkToolbarButton } from "@/components/ui/mark-toolbar-button";
+import { ImageToolbar } from "@/components/ui/media-toolbar";
 import { MediaToolbarButton } from "@/components/ui/media-toolbar-button";
 import { TableToolbarButton } from "@/components/ui/table-toolbar-button";
 import { ToolbarButton, ToolbarGroup } from "@/components/ui/toolbar";
@@ -84,6 +85,7 @@ export function TaskEditorToolbar() {
 				<TableToolbarButton />
 				<MediaToolbarButton nodeType={KEYS.img} />
 			</ToolbarGroup>
+			<ImageToolbar />
 		</FixedToolbar>
 	);
 }
