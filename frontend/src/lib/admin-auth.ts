@@ -12,7 +12,8 @@ const authClient = createAuthClient({
 });
 
 export function adminPath(path: string | null) {
-	if (path && /^\/admin\/kims\/[1-9]\d*\/results$/.test(path)) return path;
+	if (path && /^\/admin\/kims\/[1-9]\d*\/(edit|results)$/.test(path))
+		return path;
 	if (path && /^\/admin\/(tasks|kims)(\/(new|[0-9]+))?$/.test(path))
 		return path;
 	return "/admin/tasks";

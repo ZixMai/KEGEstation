@@ -18,6 +18,7 @@ async function listen(server) {
 test("admin login, protected requests, refresh and logout", async (t) => {
 	const key = randomBytes(32);
 	const resultsPath = "/admin/kims/42/results";
+	const editPath = "/admin/kims/42/edit";
 	const kimTasks = [{ id: 8, number: 26, text: "Задание", key: "1 2" }];
 	let savedKim;
 	const results = [
@@ -188,14 +189,16 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	const redirect = new URL(anonymous.headers.get("location"), origin);
 	assert.equal(redirect.pathname, "/login");
 	assert.equal(redirect.searchParams.get("callbackUrl"), "/admin/tasks");
-	const resultsRedirect = await request(resultsPath);
-	assert.equal(resultsRedirect.status, 307);
-	assert.equal(
-		new URL(resultsRedirect.headers.get("location"), origin).searchParams.get(
-			"callbackUrl",
-		),
-		resultsPath,
-	);
+	for (const path of [resultsPath, editPath]) {
+		const response = await request(path);
+		assert.equal(response.status, 307);
+		assert.equal(
+			new URL(response.headers.get("location"), origin).searchParams.get(
+				"callbackUrl",
+			),
+			path,
+		);
+	}
 	assert.equal(await (await request(sessionPath)).json(), null);
 	assert.equal((await request("/api/admin/tasks/getAllTasks")).status, 404);
 	assert.equal(
@@ -280,6 +283,9 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	const { getKimResults, getKimTasks, updateKim } = await import(
 		"../src/api/kim/index.ts"
 	);
+	assert.equal(adminPath(editPath), editPath);
+	assert.equal(adminPath("/admin/kims/new/edit"), "/admin/tasks");
+	assert.equal(adminPath("/admin/kims/0/edit"), "/admin/tasks");
 	assert.equal(adminPath(resultsPath), resultsPath);
 	assert.equal(adminPath("/admin/kims/new/results"), "/admin/tasks");
 	assert.equal(adminPath("/admin/tasks/42/results"), "/admin/tasks");
@@ -322,6 +328,7 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	assert.equal(refreshes, 1);
 	assert.equal((await request(resultsPath)).status, 200);
 	assert.deepEqual(await getKimResults(42), results);
+	assert.equal((await request(editPath)).status, 200);
 	assert.deepEqual(await getKimTasks(42), kimTasks);
 	const changes = { name: "Пробный КЕГЭ", description: null, taskIds: [8, 12] };
 	await updateKim({ kimId: 42, ...changes });
