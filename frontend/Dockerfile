@@ -9,8 +9,8 @@ RUN npm ci --no-audit --no-fund
 
 FROM deps AS builder
 COPY . .
-ARG AUTH_URL
-ARG NEXTAUTH_URL
+ARG AUTH_URL=http://localhost:3000
+ARG NEXTAUTH_URL=${AUTH_URL}
 RUN npm run build
 
 # Use the same Alpine release as the Node.js image for native modules.

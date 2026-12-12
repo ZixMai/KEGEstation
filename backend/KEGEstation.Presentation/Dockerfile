@@ -12,8 +12,8 @@ ENV PATH="$PATH:/root/.dotnet/tools" \
 
 WORKDIR /app
 
-COPY *.slnx .
-COPY --parents ./src/**/*.csproj ./
+COPY *.sln .
+COPY --parents ./**/*.csproj ./
 
 ARG TARGET=linux-musl-x64
 
