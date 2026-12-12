@@ -1,10 +1,10 @@
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FastEndpoints;
 using FluentValidation;
 using KEGEstation.Application.Abstractions;
 using KEGEstation.Domain;
+using KEGEstation.Domain.Utils;
 using KEGEstation.Presentation.Groups;
 
 namespace KEGEstation.Presentation.Endpoints.Features.Kim;
@@ -33,6 +33,7 @@ public class GetResultsEndpoint(IKimRepository kimRepository, IResultRepository 
 
     public override async Task HandleAsync(GetKimResultsRequest req, CancellationToken ct)
     {
+        var (userId, role) = User.GetIdAndRole();
         var kim = await kimRepository.GetByIdAsync(req.KimId, ct);
         if (kim is null)
         {
@@ -40,8 +41,7 @@ public class GetResultsEndpoint(IKimRepository kimRepository, IResultRepository 
             return;
         }
 
-        if (!User.IsInRole(nameof(Role.ADMIN)) &&
-            (!long.TryParse(User.FindFirstValue("UserId"), out var userId) || kim.CreatorId != userId))
+        if (role != Role.ADMIN && (role != Role.TEACHER || kim.CreatorId != userId))
         {
             await Send.ForbiddenAsync(ct);
             return;
