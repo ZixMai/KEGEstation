@@ -24,9 +24,9 @@ export default function AdminLayout({
     <div className="min-h-screen bg-background">
       <header className="border-b">
         <div className="container mx-auto flex items-center justify-between px-4 py-3">
-          <nav className="flex items-center gap-6">
-            <Link href="/admin/tasks" className="text-lg font-semibold">
-              Админ-панель
+          <nav className="flex items-center gap-3.5 sm:gap-6">
+            <Link href="/admin/tasks" className="whitespace-nowrap font-semibold sm:text-lg">
+              Админ<span className="max-[360px]:sr-only">-панель</span>
             </Link>
             {navItems.map((item) => (
               <Link
@@ -47,8 +47,8 @@ export default function AdminLayout({
             size="sm"
             onClick={() => signOut().catch(() => toast.error("Не удалось выйти. Попробуйте ещё раз."))}
           >
-            <LogOutIcon className="mr-2 size-4" />
-            Выйти
+            <LogOutIcon className="size-4" />
+            <span className="max-sm:sr-only">Выйти</span>
           </Button>
         </div>
       </header>
