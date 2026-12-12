@@ -64,7 +64,7 @@ export function CaptionTextarea(
         props.onClick?.(event);
       }}
       className={cn(
-        'mt-2 w-full resize-none border-none bg-inherit p-0 font-[inherit] text-inherit',
+        'mt-2 block w-full resize-none border-none bg-inherit p-0 font-[inherit] text-inherit',
         'focus:outline-none placeholder:text-muted-foreground',
         'text-center print:placeholder:text-transparent',
         props.className

@@ -78,6 +78,37 @@
 	overflow-wrap: normal;
 }
 
+/* Use the editor's cell spacing and line height for saved Plate tables. */
+.task-content .slate-table table {
+	line-height: 1.75;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+.task-content .slate-table :is(.slate-td, .slate-th) > div {
+	padding-inline: 0.75rem;
+}
+
+.task-content .slate-table .slate-img {
+	padding-block: 0.625rem;
+}
+
+.task-content .slate-table .slate-img figure {
+	display: block;
+	margin-inline: auto;
+	min-width: min(100%, 16rem);
+}
+
+.task-content .slate-table .slate-img img {
+	width: auto;
+	margin-inline: auto;
+}
+
+.task-content .slate-table .slate-img figcaption {
+	padding: 0.25rem 0.5rem;
+	line-height: 1.5rem;
+}
+
 .task-content .task-table-scroll > table {
 	margin: 0;
 	border-collapse: collapse;

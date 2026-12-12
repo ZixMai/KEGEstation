@@ -22,10 +22,7 @@ export function TableElementStatic({
       style={{ paddingLeft: marginLeft }}
     >
       <div className="group/table relative w-fit">
-        <table
-          className="mr-0 ml-px table h-px table-fixed border-collapse"
-          style={{ borderCollapse: 'collapse', width: '100%' }}
-        >
+        <table className="mr-0 ml-px table h-px table-fixed border-collapse">
           <tbody className="min-w-full">{children}</tbody>
         </table>
       </div>
@@ -35,7 +32,7 @@ export function TableElementStatic({
 
 export function TableRowElementStatic(props: SlateElementProps) {
   return (
-    <SlateElement {...props} as="tr" className="h-full">
+    <SlateElement {...props} as="tr">
       {props.children}
     </SlateElement>
   );
@@ -60,7 +57,7 @@ export function TableCellElementStatic({
       className={cn(
         'h-full overflow-visible border-none bg-background p-0',
         element.background ? 'bg-(--cellBackground)' : 'bg-background',
-        isHeader && 'text-left font-normal *:m-0',
+        isHeader && 'text-left *:m-0',
         'before:size-full',
         "before:absolute before:box-border before:select-none before:content-['']",
         borders &&
@@ -85,7 +82,7 @@ export function TableCellElementStatic({
       }}
     >
       <div
-        className="relative z-20 box-border h-full px-4 py-2"
+        className="relative z-20 box-border h-full px-3 py-2"
         style={{ minHeight }}
       >
         {props.children}
