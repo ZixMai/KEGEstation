@@ -17,6 +17,7 @@ import { useEditorRef } from 'platejs/react';
 import { toast } from 'sonner';
 import { useFilePicker } from 'use-file-picker';
 
+import { insertTaskImage } from '@/components/editor/plugins/task-images';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -94,7 +95,13 @@ export function MediaToolbarButton({
     readFilesContent: false,
     onFilesSelected: ({ plainFiles }) => {
       if (!plainFiles?.length) return;
-      editor.getTransforms(PlaceholderPlugin).insert.media(toFileList(plainFiles));
+      const files = toFileList(plainFiles);
+      if (nodeType === KEYS.img) {
+        insertTaskImage(editor, files);
+        editor.tf.focus();
+      } else {
+        editor.getTransforms(PlaceholderPlugin).insert.media(files);
+      }
     },
   });
 
@@ -181,6 +188,11 @@ function MediaUrlDialogContent({
     if (!isUrl(url)) return toast.error('Проверьте ссылку');
 
     setOpen(false);
+    if (nodeType === KEYS.img) {
+      insertTaskImage(editor, url);
+      editor.tf.focus();
+      return;
+    }
     editor.tf.insertNodes({
       children: [{ text: '' }],
       name: nodeType === KEYS.file ? url.split('/').pop() : undefined,

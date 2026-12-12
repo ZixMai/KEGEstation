@@ -20,8 +20,21 @@ import { MediaPreviewDialog } from '@/components/ui/media-preview-dialog';
 import { MediaUploadToast } from '@/components/ui/media-upload-toast';
 import { VideoElement } from '@/components/ui/media-video-node';
 
+import { clipboardImage, insertTaskImage } from './task-images';
+
 export const MediaKit = [
   ImagePlugin.configure({
+    handlers: {
+      onPaste: ({ editor, event }) => {
+        if (event.target instanceof HTMLTextAreaElement) return false;
+        const image = clipboardImage(event.clipboardData);
+        if (!image) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        insertTaskImage(editor, image);
+        return true;
+      },
+    },
     options: { disableUploadInsert: true },
     render: { afterEditable: MediaPreviewDialog, node: ImageElement },
   }),
