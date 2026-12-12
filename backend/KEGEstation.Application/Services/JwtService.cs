@@ -1,5 +1,4 @@
 using KEGEstation.Domain;
-using KEGEstation.Domain;
 using FastEndpoints.Security;
 
 namespace KEGEstation.Application.Services;

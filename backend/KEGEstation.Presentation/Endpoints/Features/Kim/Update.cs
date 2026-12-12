@@ -25,6 +25,7 @@ public class UpdateEndpoint(IKimRepository kims, IKimTaskRepository tasks)
         public Validator()
         {
             RuleFor(x => x.KimId).GreaterThan(0).WithMessage("Некорректный ID КИМа.");
+            RuleFor(x => x.Name).NotEmpty().WithMessage("Укажите название КИМа.");
             RuleFor(x => x.TaskIds)
                 .Cascade(CascadeMode.Stop)
                 .NotNull().WithMessage("Передайте массив ID заданий.")
@@ -62,7 +63,11 @@ public class UpdateEndpoint(IKimRepository kims, IKimTaskRepository tasks)
 
         try
         {
-            await kims.ReplaceTasksAsync(kim.Id, taskIds, ct);
+            if (!await kims.UpdateWithTasksAsync(kim.Id, req.Name!, req.Description, taskIds, ct))
+            {
+                await Send.NotFoundAsync(ct);
+                return;
+            }
             await Send.NoContentAsync(ct);
         }
         catch (DbUpdateConcurrencyException)
@@ -77,6 +82,9 @@ public sealed class UpdateKimRequest
     [RouteParam]
     public long KimId { get; set; }
 
-    [FromBody]
+    public string? Name { get; set; }
+
+    public string? Description { get; set; }
+
     public List<long>? TaskIds { get; set; }
 }

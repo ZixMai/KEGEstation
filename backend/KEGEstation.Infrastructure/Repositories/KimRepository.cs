@@ -22,6 +22,17 @@ public class KimRepository(DbContext context) : IKimRepository
             .FirstOrDefaultAsync(k => k.Id == id, ct);
     }
 
+    public Task<List<KimTask>> GetTasksByKimIdAsync(long kimId, CancellationToken ct = default)
+    {
+        return context.KimToTasks
+            .AsNoTracking()
+            .Where(link => link.KimId == kimId)
+            .OrderBy(link => link.Task.Number ?? 0)
+            .ThenBy(link => link.Task.Id)
+            .Select(link => link.Task)
+            .ToListAsync(ct);
+    }
+
     public async Task<List<Kim>> GetAllAsync(CancellationToken ct = default)
     {
         return await context.Kims.AsNoTracking().Include(k => k.Creator).ToListAsync(ct);
@@ -45,16 +56,20 @@ public class KimRepository(DbContext context) : IKimRepository
         await context.SaveChangesAsync(ct);
     }
 
-    public async Task ReplaceTasksAsync(long kimId, IReadOnlyList<long> taskIds, CancellationToken ct = default)
+    public async Task<bool> UpdateWithTasksAsync(long kimId, string name, string? description,
+        IReadOnlyList<long> taskIds, CancellationToken ct = default)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
         try
         {
-            await context.Kims
+            var kim = await context.Kims
                 .AsNoTracking()
                 .Where(kim => kim.Id == kimId)
                 .ForUpdate()
                 .FirstOrDefaultAsync(ct);
+
+            if (kim is null)
+                return false;
             
             var currentTaskIdsQuery = context.KimToTasks
                 .AsNoTracking()
@@ -75,20 +90,23 @@ public class KimRepository(DbContext context) : IKimRepository
                 .Select(taskId => new KimToTask { KimId = kimId, TaskId = taskId }).ToArray();
             var added = taskIds.Except(currentTaskIds)
                 .Select(taskId => new KimToTask { KimId = kimId, TaskId = taskId }).ToArray();
-            if (removed.Length == 0 && added.Length == 0)
-                return;
+            if (removed.Length == 0 && added.Length == 0 && kim.Name == name && kim.Description == description)
+                return true;
 
             var updatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
             await context.Kims
-                .Where(kim => kim.Id == kimId)
-                .ExecuteUpdateAsync(setters => 
-                    setters.SetProperty(kim => kim.UpdatedAt, updatedAt), ct);
+                .Where(k => k.Id == kimId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(k => k.Name, name)
+                    .SetProperty(k => k.Description, description)
+                    .SetProperty(k => k.UpdatedAt, updatedAt), ct);
 
             context.KimToTasks.RemoveRange(removed);
             context.KimToTasks.AddRange(added);
             
             await context.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
+            return true;
         }
         catch 
         {

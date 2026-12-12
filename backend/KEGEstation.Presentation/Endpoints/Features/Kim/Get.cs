@@ -14,8 +14,7 @@ namespace KEGEstation.Presentation.Endpoints.Features.Kim;
 
 public class GetEndpoint(
     IUserRepository userRepository,
-    IKimRepository kimRepository,
-    IAmazonS3 s3Client
+    IKimRepository kimRepository
 ) : Endpoint<GetKimRequest, GetKimResponse>
 {
     public override void Configure()

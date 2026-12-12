@@ -10,8 +10,7 @@ using KEGEstation.Presentation.Groups;
 namespace KEGEstation.Presentation.Endpoints.Features.Kim;
 
 public class GetAllEndpoint(
-    IKimRepository kimRepository,
-    IAmazonS3 s3Client
+    IKimRepository kimRepository
 ) : EndpointWithoutRequest<GetAllKimResponse>
 {
     public override void Configure()
