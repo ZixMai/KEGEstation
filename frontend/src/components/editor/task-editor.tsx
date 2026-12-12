@@ -7,8 +7,15 @@ import { Plate, usePlateEditor } from "platejs/react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileIcon, Trash2Icon, UploadIcon } from "lucide-react";
-import { createStaticEditor, serializeHtml } from 'platejs/static';
+import { isAxiosError } from "axios";
+import {
+  EyeIcon,
+  FileIcon,
+  PencilLineIcon,
+  Trash2Icon,
+  UploadIcon,
+} from "lucide-react";
+import { createStaticEditor, serializeHtml } from "platejs/static";
 import { TaskEditorBaseKit } from "./plugins/task-editor-base-kit";
 
 import {
@@ -19,7 +26,14 @@ import {
   useDeleteTask,
 } from "@/api/kim";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LatexWrapper } from "@/components/latex-wrapper";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Editor, EditorContainer } from "@/components/ui/editor";
 import {
   Field,
@@ -41,6 +55,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { TaskEditorKit } from "./plugins/task-editor-kit";
+import { hasTaskContent, readTaskValue } from "./task-content";
 import { TaskEditorToolbar } from "./task-editor-toolbar";
 import {toast} from "sonner";
 
@@ -71,8 +86,39 @@ export function TaskEditor({ task }: TaskEditorProps) {
 
   const editor = usePlateEditor({
     plugins: TaskEditorKit,
-    value: task?.editorJson ? JSON.parse(task.editorJson) : undefined,
+    value: (instance) => readTaskValue(instance, task),
   });
+  const [original] = useState(() => ({
+    value: JSON.stringify(editor.children),
+    text: task?.text,
+    editorJson: task?.editorJson,
+  }));
+  const [preview, setPreview] = useState<string | null>(null);
+
+  async function getContent() {
+    const editorJson = JSON.stringify(editor.children);
+    // Keep the original markup intact when only the answer or files changed.
+    if (original.text && editorJson === original.value) {
+      return { text: original.text, editorJson: original.editorJson || editorJson };
+    }
+    const staticEditor = createStaticEditor({
+      plugins: TaskEditorBaseKit,
+      value: structuredClone(editor.children),
+    });
+    return { text: await serializeHtml(staticEditor), editorJson };
+  }
+
+  async function togglePreview() {
+    if (preview !== null) {
+      setPreview(null);
+      return;
+    }
+    try {
+      setPreview((await getContent()).text);
+    } catch {
+      toast.error("Не удалось открыть предпросмотр. Текст остался в редакторе.");
+    }
+  }
 
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
@@ -93,20 +139,19 @@ export function TaskEditor({ task }: TaskEditorProps) {
   const isMatrixAnswer = answerColumnsSize > 0 && answerRowsSize > 0;
 
   const handleSubmit = async (data: TaskFormValues) => {
+    if (task?.text && !hasTaskContent(editor.children)) {
+      setPreview(null);
+      toast.error("Текст задания пуст. Проверьте условие перед сохранением.");
+      return;
+    }
     setIsSubmitting(true);
     setSubmitSuccess(false);
 
     try {
-      const editorJson = JSON.stringify(editor.children);
-      const staticEditor = createStaticEditor({
-          plugins: TaskEditorBaseKit,
-          value: editor.children,
-      });
-
-      const plainText = await serializeHtml(staticEditor)
+      const { text, editorJson } = await getContent();
 
       const formData = new FormData();
-      formData.append("Text", plainText);
+      formData.append("Text", text);
       formData.append("EditorJson", editorJson);
       formData.append("Number", String(data.number));
       formData.append("Key", data.key);
@@ -134,8 +179,11 @@ export function TaskEditor({ task }: TaskEditorProps) {
         setFiles([]);
       }
     } catch (error) {
-      toast.error(`Что-то пошло не так ${error}`);
-      console.error("Failed to save task:", error);
+      toast.error(
+        isAxiosError(error) && error.response?.status === 403
+          ? "Сервер отклонил сохранение. Проверьте права на это задание."
+          : "Не удалось сохранить задание. Проверьте соединение и попробуйте ещё раз.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -299,21 +347,41 @@ export function TaskEditor({ task }: TaskEditorProps) {
 
       {/* Editor */}
       <Card>
-        <CardHeader>
+        <CardHeader className="items-center">
           <CardTitle>Текст задания</CardTitle>
+          <CardAction>
+            <Button type="button" variant="outline" size="sm" onClick={togglePreview}>
+              {preview === null ? (
+                <><EyeIcon />Предпросмотр</>
+              ) : (
+                <><PencilLineIcon />К редактированию</>
+              )}
+            </Button>
+          </CardAction>
         </CardHeader>
         <CardContent>
-          <div className="overflow-hidden rounded-lg border">
-            <Plate editor={editor}>
+          <div
+            hidden={preview !== null}
+            className="overflow-hidden rounded-lg border focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20"
+          >
+            <Plate editor={editor} onValueChange={() => setSubmitSuccess(false)}>
               <TaskEditorToolbar />
-              <EditorContainer className="min-h-[300px]">
+              <EditorContainer>
                 <Editor
-                  variant="fullWidth"
+                  aria-label="Текст задания"
+                  variant="none"
+                  className="min-h-[280px] px-4 py-4 text-base leading-7 sm:px-6"
                   placeholder="Введите текст задания..."
                 />
               </EditorContainer>
             </Plate>
           </div>
+          {preview !== null && (
+            <LatexWrapper
+              content={preview}
+              className="min-h-[280px] overflow-x-auto rounded-lg border px-4 py-4 break-words sm:px-6"
+            />
+          )}
         </CardContent>
       </Card>
 
