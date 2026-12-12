@@ -69,7 +69,11 @@ public class UpdateEndpoint(
         kimTask.FileS3Keys = JsonConverter.MapCollectionToJson(req.FileS3Keys);
         kimTask.Key = req.Key;
         
-        await kimTaskRepository.UpdateAsync(kimTask, ct);
+        if (await kimTaskRepository.UpdateAsync(kimTask, ct) is null)
+        {
+            await Send.NotFoundAsync(ct);
+            return;
+        }
         
         await Send.NoContentAsync(ct);
     }

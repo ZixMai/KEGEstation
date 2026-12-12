@@ -1,4 +1,5 @@
 using KEGEstation.Application.Abstractions;
+using KEGEstation.Infrastructure.Interceptors;
 using KEGEstation.Infrastructure.Repositories;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,10 +17,11 @@ public static class InfrastructureInjection
         var dataSourceBuilder = new NpgsqlDataSourceBuilder(config!.CreateConnectionString());
         dataSourceBuilder.EnableDynamicJson();
         var dataSource = dataSourceBuilder.Build();
+        var forUpdateInterceptor = new ForUpdateInterceptor();
 
         services.AddDbContext<DbContext>(options =>
         {
-            options.UseNpgsql(dataSource);
+            options.UseNpgsql(dataSource).AddInterceptors(forUpdateInterceptor);
         });
         
         services.AddScoped<IUserRepository, UserRepository>();
