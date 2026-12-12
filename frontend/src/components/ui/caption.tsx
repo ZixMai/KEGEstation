@@ -49,6 +49,11 @@ export function CaptionTextarea(
   return (
     <CaptionTextareaPrimitive
       {...props}
+      onClick={(event) => {
+        // Slate otherwise selects the enclosing image and blurs the textarea.
+        event.stopPropagation();
+        props.onClick?.(event);
+      }}
       className={cn(
         'mt-2 w-full resize-none border-none bg-inherit p-0 font-[inherit] text-inherit',
         'focus:outline-none placeholder:text-muted-foreground',
