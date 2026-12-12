@@ -1,0 +1,115 @@
+/* Applies only to the read-only HTML copy of a task. */
+.task-content {
+	min-width: 0;
+	max-width: 100%;
+	overflow-x: auto;
+	overflow-wrap: anywhere;
+	line-height: 1.7;
+}
+
+.task-content[data-plain-text] {
+	white-space: pre-line;
+}
+
+/* Legacy HTML uses paragraphs, Plate uses divs with its own padding.
+   Apply spacing at block boundaries, outside the KaTeX markup. */
+.task-content :where(.slate-p, .slate-img, .slate-table) {
+	padding-block: 0;
+}
+
+.task-summary .task-content .task-empty-line {
+	display: none;
+}
+
+.task-content
+	> :where(p, div, ol, ul, pre, blockquote, figure, h1, h2, h3, h4, h5, h6),
+.task-content .slate-editor > * {
+	margin-block: 0;
+}
+
+.task-content
+	> :where(p, div, ol, ul, pre, blockquote, figure, h1, h2, h3, h4, h5, h6):not(
+		:first-child
+	),
+.task-content .slate-editor > * + * {
+	margin-block-start: 0.75em;
+}
+
+.task-content :where(h1, h2, h3, h4, h5, h6) {
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.task-content :where(ol, ul) {
+	padding-inline-start: 1.6em;
+}
+
+.task-content ol {
+	list-style-type: decimal;
+}
+
+.task-content ul {
+	list-style-type: disc;
+}
+
+.task-content li + li {
+	margin-block-start: 0.4em;
+}
+
+.task-content :where(figure, img) {
+	max-width: 100%;
+}
+
+.task-content img {
+	height: auto;
+}
+
+.task-content pre {
+	overflow-x: auto;
+	border-radius: var(--radius-md);
+	background: var(--muted);
+	padding: 0.875em 1em;
+	font-size: 0.9em;
+	line-height: 1.6;
+}
+
+.task-content :where(.task-table-scroll, .slate-table, .katex-display) {
+	overflow-x: auto;
+	overflow-wrap: normal;
+}
+
+.task-content .task-table-scroll > table {
+	margin: 0;
+	border-collapse: collapse;
+	font-size: 0.925em;
+	line-height: 1.5;
+}
+
+.task-content .task-table-scroll :where(th, td) {
+	min-width: 2.5em;
+	border: 1px solid var(--border);
+	padding: 0.45em 0.8em;
+}
+
+.task-content .task-table-scroll th {
+	background: var(--muted);
+	font-weight: 600;
+}
+
+.task-content .katex {
+	overflow-wrap: normal;
+}
+
+.task-content .katex-display {
+	padding-block: 0.2em;
+}
+
+/* Older exports used display-mode KaTeX even for inline equations. */
+.task-content .slate-inline_equation .katex-display,
+.task-content .slate-inline_equation .katex-display > .katex {
+	display: inline;
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+	white-space: normal;
+}

@@ -16,38 +16,10 @@ export function ExamTask({ scale }: { scale: number }) {
     return <div>Выберите задание</div>;
   }
 
-  // Определяем какое поле содержит текст задания
-  const taskContent = task.text || (task as any).text || "";
-  // const taskInstruction = task.instruction || "";
-
   return (
-    <div
-      style={{ zoom: `${scale*100}%`}}
-      className="space-y-4 break-normal"
-    >
+    <div style={{ zoom: scale }} className="min-w-0 space-y-5">
       <h2 className="text-2xl font-bold">Задание {task.number}</h2>
-
-      {/*{taskInstruction && (*/}
-      {/*  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">*/}
-      {/*    <LatexWrapper*/}
-      {/*      content={taskInstruction}*/}
-      {/*      className="text-sm text-blue-900 dark:text-blue-100"*/}
-      {/*      scale={scale}*/}
-      {/*    />*/}
-      {/*  </div>*/}
-      {/*)}*/}
-
-      {taskContent && (
-        <div className="prose dark:prose-invert max-w-none overflow-visible">
-          <LatexWrapper content={taskContent} className="break-normal" scale={scale} />
-        </div>
-      )}
-
-      {/*{!taskContent && !taskInstruction && (*/}
-      {/*  <div className="text-muted-foreground">*/}
-      {/*    Текст задания отсутствует*/}
-      {/*  </div>*/}
-      {/*)}*/}
+      {task.text && <LatexWrapper content={task.text} />}
 
       {task.fileS3Keys && task.fileS3Keys.length > 0 && (
         <div className="space-y-2">
