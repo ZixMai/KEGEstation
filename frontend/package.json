@@ -12,6 +12,7 @@
 		"preview": "next build && next start",
 		"start": "next start",
 		"test:auth": "node --test tests/auth.test.mjs",
+		"test:editor": "node --test tests/editor.test.mjs",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

@@ -7,6 +7,7 @@ import {
 	type Value,
 } from "platejs";
 import type { GetAllTasksItem } from "@/api/kim";
+import { importTaskEquations } from "@/components/editor/task-equations";
 import { sanitizeTaskMarkup } from "@/lib/task-markup";
 
 type TaskContent = Pick<GetAllTasksItem, "editorJson" | "text">;
@@ -34,6 +35,10 @@ export function hasTaskContent(value: Value): boolean {
 
 export function readTaskValue(editor: SlateEditor, task?: TaskContent): Value {
 	if (!task) return editor.api.create.value();
+	return readTaskBlocks(editor, task).flatMap(importTaskEquations);
+}
+
+function readTaskBlocks(editor: SlateEditor, task: TaskContent): Value {
 	// Older rows reused the image-key column for editorJson, often leaving [].
 	try {
 		const value: unknown = JSON.parse(task.editorJson);

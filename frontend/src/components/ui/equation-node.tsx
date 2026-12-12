@@ -9,7 +9,6 @@ import type { TEquationElement } from 'platejs';
 import type { PlateElementProps } from 'platejs/react';
 
 import { useEquationElement, useEquationInput } from '@platejs/math/react';
-import { BlockSelectionPlugin } from '@platejs/selection/react';
 import { CornerDownLeftIcon, RadicalIcon } from 'lucide-react';
 import {
   createPrimitiveComponent,
@@ -27,6 +26,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { equationOptions } from '@/lib/latex';
 import { cn } from '@/lib/utils';
 
 export function EquationElement(props: PlateElementProps<TEquationElement>) {
@@ -37,43 +37,34 @@ export function EquationElement(props: PlateElementProps<TEquationElement>) {
   useEquationElement({
     element: props.element,
     katexRef,
-    options: {
-      displayMode: true,
-      errorColor: '#cc0000',
-      fleqn: false,
-      leqno: false,
-      macros: { '\\f': '#1f(#2)' },
-      output: 'htmlAndMathml',
-      strict: 'warn',
-      throwOnError: false,
-      trust: false,
-    },
+    options: equationOptions('block'),
   });
 
   return (
     <PlateElement className="my-1" {...props}>
       <Popover open={open} onOpenChange={setOpen} modal={false}>
         <PopoverTrigger asChild>
-          <div
+          <button
+            type="button"
+            aria-label="Изменить формулу"
             className={cn(
-              'group flex cursor-pointer select-none items-center justify-center rounded-sm hover:bg-primary/10 data-[selected=true]:bg-primary/10',
+              'flex w-full min-w-max cursor-pointer select-none items-center justify-center rounded-sm hover:bg-primary/10 data-[selected=true]:bg-primary/10',
               props.element.texExpression.length === 0
                 ? 'bg-muted p-3 pr-9'
                 : 'px-2 py-1'
             )}
             data-selected={selected}
             contentEditable={false}
-            role="button"
           >
             {props.element.texExpression.length > 0 ? (
               <span ref={katexRef} />
             ) : (
-              <div className="flex h-7 w-full items-center gap-2 whitespace-nowrap text-muted-foreground text-sm">
+              <span className="flex h-7 w-full items-center gap-2 whitespace-nowrap text-muted-foreground text-sm">
                 <RadicalIcon className="size-6 text-muted-foreground/80" />
-                <div>Введите формулу TeX</div>
-              </div>
+                Введите формулу TeX
+              </span>
             )}
-          </div>
+          </button>
         </PopoverTrigger>
 
         <EquationPopoverContent
@@ -112,53 +103,31 @@ export function InlineEquationElement(
   useEquationElement({
     element,
     katexRef,
-    options: {
-      displayMode: true,
-      errorColor: '#cc0000',
-      fleqn: false,
-      leqno: false,
-      macros: { '\\f': '#1f(#2)' },
-      output: 'htmlAndMathml',
-      strict: 'warn',
-      throwOnError: false,
-      trust: false,
-    },
+    options: equationOptions('inline'),
   });
 
   return (
-    <PlateElement
-      {...props}
-      className={cn(
-        'mx-1 inline-block select-none rounded-sm [&_.katex-display]:my-0!'
-      )}
-    >
+    <PlateElement {...props} as="span" className="inline-block select-none">
       <Popover open={open} onOpenChange={setOpen} modal={false}>
         <PopoverTrigger asChild>
-          <div
+          <button
+            type="button"
+            aria-label="Изменить формулу"
             className={cn(
-              'after:-top-0.5 after:-left-1 after:absolute after:inset-0 after:z-1 after:h-[calc(100%)+4px] after:w-[calc(100%+8px)] after:rounded-sm after:content-[""]',
-              'h-6',
-              ((element.texExpression.length > 0 && open) || selected) &&
-                'after:bg-brand/15',
-              element.texExpression.length === 0 &&
-                'text-muted-foreground after:bg-neutral-500/10'
+              'cursor-pointer rounded-sm align-baseline hover:bg-primary/10',
+              (open || selected) && 'bg-primary/10',
+              !element.texExpression && 'bg-muted text-muted-foreground'
             )}
             contentEditable={false}
           >
-            <span
-              ref={katexRef}
-              className={cn(
-                element.texExpression.length === 0 && 'hidden',
-                'font-mono leading-none'
-              )}
-            />
+            <span ref={katexRef} hidden={!element.texExpression} />
             {element.texExpression.length === 0 && (
               <span>
                 <RadicalIcon className="mr-1 inline-block h-[19px] w-4 py-[1.5px] align-text-bottom" />
                 Новая формула
               </span>
             )}
-          </div>
+          </button>
         </PopoverTrigger>
 
         <EquationPopoverContent
@@ -194,12 +163,6 @@ const EquationPopoverContent = ({
   const readOnly = useReadOnly();
   const element = useElement<TEquationElement>();
 
-  React.useEffect(() => {
-    if (isInline && open) {
-      setOpen(true);
-    }
-  }, [isInline, open, setOpen]);
-
   if (readOnly) return null;
 
   const onClose = () => {
@@ -208,9 +171,7 @@ const EquationPopoverContent = ({
     if (isInline) {
       editor.tf.select(element, { focus: true, next: true });
     } else {
-      editor
-        .getApi(BlockSelectionPlugin)
-        .blockSelection.set(element.id as string);
+      editor.tf.focus();
     }
   };
 
@@ -223,6 +184,7 @@ const EquationPopoverContent = ({
       contentEditable={false}
     >
       <EquationInput
+        aria-label="Формула LaTeX"
         className={cn('max-h-[50vh] grow resize-none p-2 text-sm', className)}
         state={{ isInline, open, onClose }}
         autoFocus

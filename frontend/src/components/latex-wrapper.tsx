@@ -2,6 +2,7 @@
 
 import renderMathInElement from "katex/contrib/auto-render";
 import { useEffect, useRef } from "react";
+import { latexDelimiters } from "@/lib/latex";
 import { sanitizeTaskMarkup, taskImageSrc } from "@/lib/task-markup";
 import "katex/dist/katex.min.css";
 
@@ -23,12 +24,8 @@ export function LatexWrapper({ content, className = "" }: LatexWrapperProps) {
 			}
 			containerRef.current.replaceChildren(...(body?.childNodes ?? []));
 			renderMathInElement(containerRef.current, {
-				delimiters: [
-					{ left: "$$", right: "$$", display: true },
-					{ left: "$", right: "$", display: false },
-					{ left: "\\[", right: "\\]", display: true },
-					{ left: "\\(", right: "\\)", display: false },
-				],
+				delimiters: latexDelimiters,
+				ignoredClasses: ["katex", "katex-display"],
 				throwOnError: false,
 			});
 		}

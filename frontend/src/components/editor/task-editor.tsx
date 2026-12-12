@@ -370,7 +370,7 @@ export function TaskEditor({ task }: TaskEditorProps) {
                 <Editor
                   aria-label="Текст задания"
                   variant="none"
-                  className="min-h-[280px] px-4 py-4 text-base leading-7 sm:px-6"
+                  className="min-h-[280px] overflow-x-auto px-4 py-4 text-base leading-7 sm:px-6"
                   placeholder="Введите текст задания..."
                 />
               </EditorContainer>
