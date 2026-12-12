@@ -2,7 +2,7 @@
 
 import { use } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, ChartColumnIcon } from "lucide-react";
+import { ArrowLeftIcon, ChartColumnIcon, PencilLineIcon } from "lucide-react";
 
 import { useGetAllKims } from "@/api/kim";
 import { Button } from "@/components/ui/button";
@@ -79,6 +79,12 @@ export default function ViewKimPage({
               <Link href={`/admin/kims/${kim.id}/results`}>
                 <ChartColumnIcon />
                 Результаты
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={`/admin/kims/${kim.id}/edit`}>
+                <PencilLineIcon />
+                Редактировать
               </Link>
             </Button>
           </div>
