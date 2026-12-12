@@ -1,14 +1,36 @@
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import apiClient, { adminClient } from "@/lib/axios";
 
-export type GetKimRequest = {
-  kimId: number;
+type Participant = {
   name: string;
   lastName: string;
   patronymic: string;
   school: string;
   schoolClassName: string;
   locality: string;
+};
+
+export type GetKimRequest = Participant & {
+  kimId: number;
+};
+
+export type KimTaskResult = {
+  id: number | null;
+  number: number | null;
+  answer: string | null;
+  key: string | null;
+  score: number | null;
+};
+
+export type KimResult = Participant & {
+  userId: number;
+  createdAt: string;
+  result: number;
+  metadata: {
+    primaryScore: number | null;
+    secondaryScore: number | null;
+    tasks: KimTaskResult[] | null;
+  } | null;
 };
 
 export type GetAllKimsUnit = {
@@ -97,6 +119,24 @@ export function useGetAllKims() {
     queryFn: async () =>
       (await apiClient.get<GetAllKimsResponse>("kim/getAll")).data,
     queryKey: ["kim/getAll"],
+  });
+}
+
+export async function getKimResults(kimId: number, signal?: AbortSignal) {
+  const { data } = await adminClient.get<{ results: KimResult[] }>(
+    "kim/getResults",
+    { params: { kimId }, signal },
+  );
+  return data.results;
+}
+
+export function useGetKimResults(kimId: number) {
+  return useQuery({
+    queryKey: ["kim/getResults", kimId],
+    queryFn: ({ signal }) => getKimResults(kimId, signal),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
   });
 }
 

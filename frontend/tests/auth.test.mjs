@@ -17,6 +17,18 @@ async function listen(server) {
 
 test("admin login, protected requests, refresh and logout", async (t) => {
 	const key = randomBytes(32);
+	const results = [
+		{ userId: 1, result: 0, metadata: null },
+		{
+			userId: 2,
+			result: 1,
+			metadata: {
+				primaryScore: 2,
+				secondaryScore: 14,
+				tasks: [{ id: 8, number: 26, answer: "1 2", key: "1 2", score: 2 }],
+			},
+		},
+	];
 	let role = "ADMIN";
 	let lifetime = 1800;
 	let accessToken;
@@ -79,6 +91,9 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 			return res.writeHead(401).end();
 		}
 		if (forbidden) return res.writeHead(403).end();
+		if (req.method === "GET" && req.url === "/api/v1/kim/getResults?kimId=42") {
+			return res.end(JSON.stringify({ results }));
+		}
 		if (req.url === "/api/v1/tasks/getAllTasks") {
 			taskRequests++;
 			return res.end("[]");
@@ -243,6 +258,7 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	});
 	t.after(() => alias.deregister());
 	const { apiClient, adminClient } = await import("../src/lib/axios.ts");
+	const { getKimResults } = await import("../src/api/kim/index.ts");
 	const tasks = () => adminClient.get("tasks/getAllTasks");
 	assert.equal(adminClient.defaults.baseURL, apiUrl);
 	assert.equal((await apiClient.get("kim/getAll")).data.authenticated, false);
@@ -280,6 +296,13 @@ test("admin login, protected requests, refresh and logout", async (t) => {
 	assert.ok(!JSON.stringify(data).includes(oldRefresh));
 	assert.ok(!JSON.stringify(data).includes(refreshToken));
 	assert.equal(refreshes, 1);
+	assert.deepEqual(await getKimResults(42), results);
+	forbidden = true;
+	await assert.rejects(
+		getKimResults(42),
+		(error) => error.response.status === 403,
+	);
+	forbidden = false;
 	const form = new FormData();
 	form.set("file", new Blob(["test upload"]), "example.txt");
 	assert.equal(
